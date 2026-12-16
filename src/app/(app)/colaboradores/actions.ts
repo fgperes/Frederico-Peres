@@ -592,3 +592,35 @@ export async function revertEmployeeImport(importLogId: string) {
   revalidatePath("/colaboradores");
   revalidatePath("/colaboradores/importar");
 }
+
+// Seleção em massa na lista de Colaboradores — ativa/inativa vários de
+// uma vez (reaproveita a mesma lógica de setEmployeeStatus, incluindo a
+// sincronização com a conta de acesso ligada, para cada colaborador).
+export async function bulkSetEmployeeStatusAction(employeeIds: string[], status: "ACTIVE" | "INACTIVE") {
+  for (const id of employeeIds) {
+    await setEmployeeStatus(id, status);
+  }
+  return { updated: employeeIds.length };
+}
+
+// Seleção em massa na lista de Colaboradores — muda o departamento de
+// vários colaboradores de uma só vez.
+export async function bulkSetDepartmentAction(employeeIds: string[], departmentId: string | null) {
+  const user = await assertCanWrite();
+
+  const result = await prisma.employee.updateMany({
+    where: { id: { in: employeeIds } },
+    data: { departmentId },
+  });
+
+  await logAudit({
+    userId: user.id,
+    action: "UPDATE",
+    entity: "Employee",
+    entityId: employeeIds.join(","),
+    details: `Departamento alterado em massa para ${result.count} colaborador(es)`,
+  });
+
+  revalidatePath("/colaboradores");
+  return { updated: result.count };
+}
