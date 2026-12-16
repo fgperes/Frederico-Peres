@@ -9,6 +9,7 @@ import { MessagesPanel } from "./messages-panel";
 import { ClockPanel } from "./clock-panel";
 import { NewsComposer } from "./news-composer";
 import { ViewAsSwitcher } from "./view-as-switcher";
+import { GlobalSearch, type SearchablePage } from "./global-search";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { LogoMark } from "@/components/brand/logo";
 import { useMobileNav } from "@/components/mobile-nav-context";
@@ -29,6 +30,7 @@ type InboxMessage = {
 type Panel = "notifications" | "tasks" | "messages" | "clock" | null;
 
 export function TopBar({
+  pages,
   notifications,
   unreadMessageCount,
   messages,
@@ -43,6 +45,7 @@ export function TopBar({
   canPublishNews,
   newsRoles,
 }: {
+  pages: SearchablePage[];
   notifications: NotificationItem[];
   unreadMessageCount: number;
   messages: InboxMessage[];
@@ -88,6 +91,8 @@ export function TopBar({
           </div>
         )}
       </div>
+
+      <GlobalSearch pages={pages} />
 
       <div className="flex items-center gap-1">
         {canPublishNews && <NewsComposer roles={newsRoles} />}
