@@ -200,11 +200,11 @@ export function ScheduleGrid({
         </p>
       )}
       <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-[0_1px_3px_rgba(28,25,23,0.06)] dark:border-stone-800 dark:bg-stone-900">
-        <div className="max-h-[70vh] overflow-auto">
+        <div className="overflow-x-auto">
           <table className="w-full border-separate border-spacing-0 text-left text-sm">
             <thead>
               <tr>
-                <th className="sticky left-0 top-0 z-30 min-w-[240px] border-b border-r border-stone-200 bg-stone-50 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-stone-500 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-400">
+                <th className="sticky left-0 z-20 min-w-[240px] border-b border-r border-stone-200 bg-stone-50 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-stone-500 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-400">
                   Colaborador
                 </th>
                 {days.map((d, i) => {
@@ -213,7 +213,7 @@ export function ScheduleGrid({
                   <th
                     key={i}
                     title={holidayLabel}
-                    className={`sticky top-0 z-20 min-w-[84px] border-b px-2 py-3 text-center text-xs font-semibold uppercase tracking-wide ${
+                    className={`min-w-[84px] border-b px-2 py-3 text-center text-xs font-semibold uppercase tracking-wide ${
                       holidayLabel
                         ? "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-400"
                         : "border-stone-200 bg-stone-50 text-stone-500 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-400"
