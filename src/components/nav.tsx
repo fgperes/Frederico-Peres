@@ -34,22 +34,52 @@ import { useMobileNav } from "@/components/mobile-nav-context";
 
 const SIDEBAR_STORAGE_KEY = "sidebar-collapsed";
 
-const NAV_ITEMS: { href: string; label: string; module: Module; icon: LucideIcon }[] = [
-  { href: "/dashboard", label: "Dashboard", module: "recursos", icon: LayoutGrid },
-  { href: "/colaboradores", label: "Colaboradores", module: "recursos", icon: Users },
-  { href: "/estrutura", label: "Estrutura Organizacional", module: "recursos", icon: Building2 },
-  { href: "/horarios", label: "Horários", module: "horarios", icon: CalendarClock },
-  { href: "/escalas", label: "Escalas", module: "horarios", icon: CalendarRange },
-  { href: "/picagens", label: "Picagens", module: "picagens", icon: Fingerprint },
-  { href: "/ausencias", label: "Ausências", module: "ausencias", icon: PalmtreeIcon },
-  { href: "/ferias", label: "Férias", module: "ferias", icon: Plane },
-  { href: "/contratos", label: "Contratos", module: "contratos", icon: FileSignature },
-  { href: "/payroll", label: "Payroll", module: "payroll", icon: Banknote },
-  { href: "/relatorios", label: "Relatórios", module: "relatorios", icon: BarChart3 },
-  { href: "/avaliacoes", label: "Avaliações de Desempenho", module: "avaliacoes", icon: ClipboardCheck },
-  { href: "/medicina-trabalho", label: "Medicina do Trabalho", module: "medicina_trabalho", icon: Stethoscope },
-  { href: "/formacao", label: "Formação", module: "formacao", icon: GraduationCap },
-  { href: "/acessos", label: "Perfis e Acessos", module: "acessos", icon: ShieldCheck },
+type NavItem = { href: string; label: string; module: Module; icon: LucideIcon };
+type NavGroup = { label: string; items: NavItem[] };
+
+// Os 15 módulos soltos de antes agrupados em 6 secções — reduz o menu a
+// algo que se varre de relance, sem mudar os destinos/permissões de cada
+// item (mesma lógica de visibleItems abaixo, só reorganizada em grupos).
+const NAV_GROUPS: NavGroup[] = [
+  {
+    label: "Visão geral",
+    items: [{ href: "/dashboard", label: "Dashboard", module: "recursos", icon: LayoutGrid }],
+  },
+  {
+    label: "Pessoas",
+    items: [
+      { href: "/colaboradores", label: "Colaboradores", module: "recursos", icon: Users },
+      { href: "/estrutura", label: "Estrutura Organizacional", module: "recursos", icon: Building2 },
+      { href: "/contratos", label: "Contratos", module: "contratos", icon: FileSignature },
+      { href: "/acessos", label: "Perfis e Acessos", module: "acessos", icon: ShieldCheck },
+    ],
+  },
+  {
+    label: "Tempo & Presença",
+    items: [
+      { href: "/horarios", label: "Horários", module: "horarios", icon: CalendarClock },
+      { href: "/escalas", label: "Escalas", module: "horarios", icon: CalendarRange },
+      { href: "/picagens", label: "Picagens", module: "picagens", icon: Fingerprint },
+      { href: "/ausencias", label: "Ausências", module: "ausencias", icon: PalmtreeIcon },
+      { href: "/ferias", label: "Férias", module: "ferias", icon: Plane },
+    ],
+  },
+  {
+    label: "Remuneração",
+    items: [{ href: "/payroll", label: "Payroll", module: "payroll", icon: Banknote }],
+  },
+  {
+    label: "Desempenho",
+    items: [
+      { href: "/avaliacoes", label: "Avaliações de Desempenho", module: "avaliacoes", icon: ClipboardCheck },
+      { href: "/formacao", label: "Formação", module: "formacao", icon: GraduationCap },
+      { href: "/relatorios", label: "Relatórios", module: "relatorios", icon: BarChart3 },
+    ],
+  },
+  {
+    label: "Saúde",
+    items: [{ href: "/medicina-trabalho", label: "Medicina do Trabalho", module: "medicina_trabalho", icon: Stethoscope }],
+  },
 ];
 
 // Recolhe/expande sem estado em React: tal como o ThemeToggle, alterna
@@ -60,6 +90,25 @@ const NAV_ITEMS: { href: string; label: string; module: Module; icon: LucideIcon
 function setSidebarCollapsed(collapsed: boolean) {
   document.documentElement.classList.toggle("sidebar-collapsed", collapsed);
   localStorage.setItem(SIDEBAR_STORAGE_KEY, collapsed ? "1" : "0");
+}
+
+// Lista plana de páginas (grupo + item) visíveis para um conjunto de
+// perfis — alimenta a pesquisa global da barra superior com os mesmos
+// destinos e a mesma lógica de acesso do menu lateral.
+export function searchablePagesFor(roles: Role[]): { href: string; label: string; keywords: string }[] {
+  const pages: { href: string; label: string; keywords: string }[] = [];
+  for (const group of NAV_GROUPS) {
+    for (const item of group.items) {
+      const visible =
+        item.href === "/dashboard"
+          ? true
+          : item.href === "/contratos"
+            ? accessFor(roles, item.module) === "rw" || accessFor(roles, item.module) === "ro"
+            : canRead(roles, item.module);
+      if (visible) pages.push({ href: item.href, label: item.label, keywords: group.label });
+    }
+  }
+  return pages;
 }
 
 export function Nav({
@@ -78,7 +127,7 @@ export function Nav({
   const pathname = usePathname();
   const { isOpen, close } = useMobileNav();
 
-  const visibleItems = NAV_ITEMS.filter((item) => {
+  function isVisible(item: NavItem): boolean {
     if (item.href === "/dashboard") return true;
     // "Contratos" é a lista/gestão de todos os perfis de contrato da
     // empresa — nunca scoped a "own" (ver /contratos). Um colaborador vê o
@@ -86,7 +135,12 @@ export function Nav({
     // Colaboradores, não aqui.
     if (item.href === "/contratos") return accessFor(roles, item.module) === "rw" || accessFor(roles, item.module) === "ro";
     return canRead(roles, item.module);
-  });
+  }
+
+  const visibleGroups = NAV_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter(isVisible),
+  })).filter((group) => group.items.length > 0);
 
   // Fecha a gaveta automaticamente ao navegar (ecrãs pequenos).
   useEffect(() => {
@@ -146,28 +200,37 @@ export function Nav({
           </button>
         </div>
 
-        <nav className="flex-1 space-y-0.5 overflow-y-auto overflow-x-hidden px-3 py-4">
-          {visibleItems.map((item) => {
-            const active =
-              pathname === item.href || pathname.startsWith(item.href + "/");
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                prefetch={false}
-                title={item.label}
-                className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors lg:sidebar-collapsed:justify-center lg:sidebar-collapsed:px-0 ${
-                  active
-                    ? "bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-400"
-                    : "text-stone-600 hover:bg-stone-100 hover:text-stone-900 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100"
-                }`}
-              >
-                <Icon size={17} strokeWidth={2} className={`shrink-0 ${active ? "text-violet-600 dark:text-violet-400" : "text-stone-500"}`} />
-                <span className="lg:sidebar-collapsed:hidden">{item.label}</span>
-              </Link>
-            );
-          })}
+        <nav className="flex-1 space-y-4 overflow-y-auto overflow-x-hidden px-3 py-4">
+          {visibleGroups.map((group) => (
+            <div key={group.label}>
+              <p className="mb-1 px-3 text-[10px] font-semibold uppercase tracking-wider text-stone-400 dark:text-stone-600 lg:sidebar-collapsed:hidden">
+                {group.label}
+              </p>
+              <div className="space-y-0.5">
+                {group.items.map((item) => {
+                  const active =
+                    pathname === item.href || pathname.startsWith(item.href + "/");
+                  const Icon = item.icon;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      prefetch={false}
+                      title={item.label}
+                      className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors lg:sidebar-collapsed:justify-center lg:sidebar-collapsed:px-0 ${
+                        active
+                          ? "bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-400"
+                          : "text-stone-600 hover:bg-stone-100 hover:text-stone-900 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100"
+                      }`}
+                    >
+                      <Icon size={17} strokeWidth={2} className={`shrink-0 ${active ? "text-violet-600 dark:text-violet-400" : "text-stone-500"}`} />
+                      <span className="lg:sidebar-collapsed:hidden">{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </nav>
 
         <div className="border-t border-stone-200 p-4 dark:border-stone-800">

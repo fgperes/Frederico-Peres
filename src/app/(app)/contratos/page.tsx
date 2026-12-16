@@ -8,6 +8,8 @@ import { addDays } from "date-fns";
 import { FileSignature } from "lucide-react";
 import { getContractTypeLabels } from "@/lib/contract-types";
 import { ContractProfilesTable } from "./contract-profiles-table";
+import { DownloadContractTemplateButton } from "./download-template-button";
+import { getDocumentBranding } from "@/lib/document-branding";
 import { redirect } from "next/navigation";
 
 export default async function ContratosPage({
@@ -31,7 +33,7 @@ export default async function ContratosPage({
   const scopedEmployees = await prisma.employee.findMany({ where: scope });
   const employeeIds = scopedEmployees.map((e) => e.id);
 
-  const [profiles, expiring, contractTypeLabels] = await Promise.all([
+  const [profiles, expiring, contractTypeLabels, branding] = await Promise.all([
     prisma.contractProfile.findMany({
       orderBy: { name: "asc" },
       include: { _count: { select: { assignments: { where: { status: "ACTIVE" } } } } },
@@ -46,6 +48,7 @@ export default async function ContratosPage({
       orderBy: { endDate: "asc" },
     }),
     getContractTypeLabels(),
+    getDocumentBranding(),
   ]);
 
   const rows = profiles.map((p) => ({
@@ -66,7 +69,12 @@ export default async function ContratosPage({
         icon={FileSignature}
         title="Contratos de Trabalho"
         description="Perfis de contrato partilhados — condições fixas depois de criados; só o nome e o estado podem mudar."
-        action={canEdit && <LinkButton href="/contratos/novo">+ Novo Contrato</LinkButton>}
+        action={
+          <div className="flex flex-wrap items-center gap-2">
+            <DownloadContractTemplateButton companyName={branding.clientCompanyName} />
+            {canEdit && <LinkButton href="/contratos/novo">+ Novo Contrato</LinkButton>}
+          </div>
+        }
       />
 
       {expiring.length > 0 && (
