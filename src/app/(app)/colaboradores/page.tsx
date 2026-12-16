@@ -2,10 +2,9 @@ import { requireUser } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { employeeScopeWhere, hasOrgWideOrTeamScope } from "@/lib/scope";
 import { canWrite } from "@/lib/roles";
-import { PageHeader, Card, StatCard, Badge, LinkButton, EmptyState } from "@/components/ui";
+import { PageHeader, Card, StatCard, LinkButton } from "@/components/ui";
 import { SaveBanner } from "@/components/save-banner";
-import { AvatarImage } from "@/lib/avatars";
-import Link from "next/link";
+import { EmployeesTable } from "./employees-table";
 import type { Prisma } from "@prisma/client";
 import { Users, UserCheck, UserPlus, ShieldOff } from "lucide-react";
 
@@ -156,79 +155,7 @@ export default async function ColaboradoresPage({
         </form>
       </Card>
 
-      <Card className="overflow-x-auto p-0">
-        {employees.length === 0 ? (
-          <div className="p-6">
-            <EmptyState message="Nenhum colaborador encontrado." />
-          </div>
-        ) : (
-          <table className="w-full min-w-[900px] text-left text-sm">
-            <thead className="border-b border-stone-200 bg-stone-50/60 text-xs uppercase tracking-wide text-stone-500 dark:border-stone-800 dark:bg-stone-900/60 dark:text-stone-400">
-              <tr>
-                <th className="px-4 py-3">Nº</th>
-                <th className="px-4 py-3">Nome</th>
-                <th className="px-4 py-3">Função</th>
-                <th className="px-4 py-3">Departamento</th>
-                <th className="px-4 py-3">Local</th>
-                <th className="px-4 py-3">Tipo</th>
-                <th className="px-4 py-3">Estado</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
-              {employees.map((e) => (
-                <tr key={e.id} className="hover:bg-stone-50 dark:hover:bg-stone-900">
-                  <td className="px-4 py-3 text-stone-500 dark:text-stone-400">
-                    {e.employeeNumber ?? "—"}
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-3">
-                      <AvatarImage
-                        avatarKey={e.user?.avatarKey}
-                        avatarImage={e.user?.avatarImage}
-                        name={`${e.firstName} ${e.lastName}`}
-                        size={32}
-                      />
-                      <div>
-                        <Link
-                          href={`/colaboradores/${e.id}`}
-                          className="font-medium text-violet-700 hover:underline dark:text-violet-400"
-                        >
-                          {e.firstName} {e.lastName}
-                        </Link>
-                        <div className="flex items-center gap-1.5 text-xs text-stone-500 dark:text-stone-400">
-                          {e.email}
-                          {!e.userId && (
-                            <span
-                              title="Sem conta de acesso"
-                              className="inline-block h-1.5 w-1.5 rounded-full bg-amber-400"
-                            />
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 text-stone-700 dark:text-stone-300">{e.jobTitle}</td>
-                  <td className="px-4 py-3 text-stone-700 dark:text-stone-300">
-                    {e.department?.name ?? "—"}
-                    {e.team ? ` / ${e.team.name}` : ""}
-                  </td>
-                  <td className="px-4 py-3">
-                    {e.location ? <Badge color="blue">{e.location.name}</Badge> : "—"}
-                  </td>
-                  <td className="px-4 py-3 text-stone-700 dark:text-stone-300">
-                    {e.employmentType === "FULL_TIME" ? "Full-time" : "Part-time"}
-                  </td>
-                  <td className="px-4 py-3">
-                    <Badge color={e.status === "ACTIVE" ? "green" : "slate"}>
-                      {e.status === "ACTIVE" ? "Ativo" : "Inativo"}
-                    </Badge>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </Card>
+      <EmployeesTable employees={employees} departments={departments} canEdit={canEdit} />
     </div>
   );
 }
