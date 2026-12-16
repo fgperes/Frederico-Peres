@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { accessFor, canWrite } from "@/lib/roles";
 import { employeeScopeWhere } from "@/lib/scope";
 import { PageHeader, Card, StatCard, LinkButton, EmptyState } from "@/components/ui";
-import { Banknote, Sliders, LayoutTemplate, ListPlus, Users, FileCheck2, Clock3, FileSpreadsheet, Download } from "lucide-react";
+import { Banknote, Sliders, LayoutTemplate, ListPlus, Users, FileCheck2, Clock3, FileSpreadsheet } from "lucide-react";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { PayrollEmployeeTable } from "./payroll-employee-table";
@@ -72,12 +72,6 @@ export default async function PayrollPage({
               <LinkButton href="/payroll/pressupostos" variant="secondary">
                 <Sliders size={14} /> Pressupostos
               </LinkButton>
-              <a
-                href="/api/templates/payroll-rubricas"
-                className="flex items-center gap-1.5 rounded-lg border border-stone-300 px-3 py-1.5 text-sm font-medium text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800"
-              >
-                <Download size={14} /> Descarregar modelos
-              </a>
             </div>
           ) : undefined
         }

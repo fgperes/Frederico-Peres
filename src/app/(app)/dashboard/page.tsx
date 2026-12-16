@@ -66,8 +66,6 @@ export default async function DashboardPage() {
         description={`Perfis: ${user.roles.map((r) => ROLE_LABELS[r]).join(", ")}`}
       />
 
-      {managementData && <PendingActionsPanel data={managementData} />}
-
       {managementData ? (
         <ManagementStatCards data={managementData} />
       ) : colaboradorData ? (
@@ -390,56 +388,6 @@ async function loadManagementDashboardData(user: Awaited<ReturnType<typeof requi
     monthName: MONTH_NAMES[currentMonth],
     todayDay: today.getUTCDate(),
   };
-}
-
-// Promove férias/ausências/desvios/avaliações por aprovar ao topo do
-// dashboard, com um botão "Rever" por item — em vez de só números passivos
-// nos StatCards abaixo, que obrigavam a adivinhar onde agir.
-function PendingActionsPanel({ data }: { data: Awaited<ReturnType<typeof loadManagementDashboardData>> }) {
-  const items: { key: string; label: string; count: number; href: string; icon: typeof PalmtreeIcon }[] = [];
-  if (data.canFerias && data.pendingFerias > 0) {
-    items.push({ key: "ferias", label: "Férias pendentes de aprovação", count: data.pendingFerias, href: "/ferias/aprovacoes", icon: PalmtreeIcon });
-  }
-  if (data.canAusencias && data.pendingAusencias > 0) {
-    items.push({ key: "ausencias", label: "Ausências pendentes de aprovação", count: data.pendingAusencias, href: "/ausencias", icon: FileSignature });
-  }
-  if (data.canPicagens && data.openDeviations > 0) {
-    items.push({ key: "picagens", label: "Desvios de picagem por rever", count: data.openDeviations, href: "/picagens/execucao", icon: Fingerprint });
-  }
-  if (data.canAvaliacoes && data.overdueEvaluations > 0) {
-    items.push({ key: "avaliacoes", label: "Avaliações atrasadas", count: data.overdueEvaluations, href: "/avaliacoes", icon: ClipboardCheck });
-  }
-  if (data.canContratos && data.expiringContracts > 0) {
-    items.push({ key: "contratos", label: "Contratos a expirar nos próximos 30 dias", count: data.expiringContracts, href: "/contratos?horizon=30", icon: FileSignature });
-  }
-
-  if (items.length === 0) return null;
-
-  return (
-    <Card className="mb-8 border-violet-200 bg-violet-50/40 dark:border-violet-500/20 dark:bg-violet-500/5">
-      <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-stone-900 dark:text-stone-100">
-        <AlertTriangle size={16} className="text-violet-600 dark:text-violet-400" />
-        Ações pendentes
-      </h2>
-      <ul className="divide-y divide-stone-100 dark:divide-stone-800">
-        {items.map((item) => {
-          const Icon = item.icon;
-          return (
-            <li key={item.key} className="flex items-center justify-between gap-3 py-2.5">
-              <div className="flex items-center gap-2.5 text-sm">
-                <Icon size={15} className="text-stone-500 dark:text-stone-400" />
-                <span className="text-stone-700 dark:text-stone-300">{item.label}</span>
-                <Badge color="amber">{item.count}</Badge>
-              </div>
-              <LinkButton href={item.href} variant="secondary">
-                Rever
-              </LinkButton>
-            </li>
-          );
-        })}
-      </ul>
-    </Card>
-  );
 }
 
 function ManagementStatCards({ data }: { data: Awaited<ReturnType<typeof loadManagementDashboardData>> }) {

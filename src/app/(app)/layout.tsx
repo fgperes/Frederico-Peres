@@ -1,7 +1,7 @@
 import { requireUser } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { ROLES, ROLE_LABELS } from "@/lib/roles";
-import { Nav, searchablePagesFor } from "@/components/nav";
+import { Nav } from "@/components/nav";
 import { TopBar } from "@/components/topbar/topbar";
 import { getNotifications, getUnreadMessageCount } from "@/lib/notifications";
 import { getAllowedRecipients } from "@/lib/messaging";
@@ -59,7 +59,6 @@ export default async function AppLayout({
         />
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <TopBar
-            pages={searchablePagesFor(user.roles)}
             notifications={notifications}
             unreadMessageCount={unreadMessageCount}
             recipients={recipients}
