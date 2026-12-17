@@ -111,39 +111,44 @@ export function TopBar({
           </DropdownButton>
         )}
 
-        <DropdownButton
-          icon={MessageCircle}
-          label="Mensagens rápidas"
-          badgeCount={unreadMessageCount}
-          isOpen={open === "messages"}
-          onToggle={() => toggle("messages")}
-          onClose={() => setOpen(null)}
-          panelClassName="w-96"
-        >
-          <MessagesPanel recipients={recipients} messages={messages} />
-        </DropdownButton>
+        <div className="flex items-center gap-0.5 rounded-full border border-stone-200 p-0.5 dark:border-stone-700">
+          <DropdownButton
+            icon={MessageCircle}
+            label="Mensagens rápidas"
+            badgeCount={unreadMessageCount}
+            badgeColor="purple"
+            isOpen={open === "messages"}
+            onToggle={() => toggle("messages")}
+            onClose={() => setOpen(null)}
+            panelClassName="w-96"
+          >
+            <MessagesPanel recipients={recipients} messages={messages} />
+          </DropdownButton>
 
-        <DropdownButton
-          icon={ListTodo}
-          label="Tarefas"
-          badgeCount={tasks.length}
-          isOpen={open === "tasks"}
-          onToggle={() => toggle("tasks")}
-          onClose={() => setOpen(null)}
-        >
-          <TasksPanel tasks={tasks} />
-        </DropdownButton>
+          <DropdownButton
+            icon={ListTodo}
+            label="Tarefas"
+            badgeCount={tasks.length}
+            badgeColor="amber"
+            isOpen={open === "tasks"}
+            onToggle={() => toggle("tasks")}
+            onClose={() => setOpen(null)}
+          >
+            <TasksPanel tasks={tasks} />
+          </DropdownButton>
 
-        <DropdownButton
-          icon={Bell}
-          label="Notificações"
-          badgeCount={notifications.reduce((sum, n) => sum + n.count, 0)}
-          isOpen={open === "notifications"}
-          onToggle={() => toggle("notifications")}
-          onClose={() => setOpen(null)}
-        >
-          <NotificationsPanel items={notifications} onNavigate={() => setOpen(null)} />
-        </DropdownButton>
+          <DropdownButton
+            icon={Bell}
+            label="Notificações"
+            badgeCount={notifications.reduce((sum, n) => sum + n.count, 0)}
+            badgeColor="red"
+            isOpen={open === "notifications"}
+            onToggle={() => toggle("notifications")}
+            onClose={() => setOpen(null)}
+          >
+            <NotificationsPanel items={notifications} onNavigate={() => setOpen(null)} />
+          </DropdownButton>
+        </div>
       </div>
     </header>
   );

@@ -37,7 +37,6 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { href: "/colaboradores", label: "Colaboradores", module: "recursos", icon: Users },
       { href: "/estrutura", label: "Estrutura Organizacional", module: "recursos", icon: Building2 },
-      { href: "/contratos", label: "Contratos", module: "contratos", icon: FileSignature },
       { href: "/acessos", label: "Perfis e Acessos", module: "acessos", icon: ShieldCheck },
     ],
   },
@@ -53,7 +52,10 @@ export const NAV_GROUPS: NavGroup[] = [
   },
   {
     label: "Remuneração",
-    items: [{ href: "/payroll", label: "Payroll", module: "payroll", icon: Banknote }],
+    items: [
+      { href: "/contratos", label: "Contratos", module: "contratos", icon: FileSignature },
+      { href: "/payroll", label: "Payroll", module: "payroll", icon: Banknote },
+    ],
   },
   {
     label: "Desempenho",
@@ -64,7 +66,7 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    label: "Saúde",
+    label: "Saúde e Segurança",
     items: [{ href: "/medicina-trabalho", label: "Medicina do Trabalho", module: "medicina_trabalho", icon: Stethoscope }],
   },
 ];

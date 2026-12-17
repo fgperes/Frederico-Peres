@@ -3,10 +3,17 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 
+const BADGE_COLORS = {
+  purple: "bg-violet-600 text-white",
+  red: "bg-rose-600 text-white",
+  amber: "bg-amber-400 text-stone-900",
+} as const;
+
 export function DropdownButton({
   icon: Icon,
   label,
   badgeCount,
+  badgeColor = "red",
   isOpen,
   onToggle,
   onClose,
@@ -16,6 +23,7 @@ export function DropdownButton({
   icon: LucideIcon;
   label: string;
   badgeCount?: number;
+  badgeColor?: keyof typeof BADGE_COLORS;
   isOpen: boolean;
   onToggle: () => void;
   onClose: () => void;
@@ -57,7 +65,9 @@ export function DropdownButton({
       >
         <Icon size={18} strokeWidth={2} />
         {!!badgeCount && badgeCount > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-semibold text-white">
+          <span
+            className={`absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold ${BADGE_COLORS[badgeColor]}`}
+          >
             {badgeCount > 9 ? "9+" : badgeCount}
           </span>
         )}
