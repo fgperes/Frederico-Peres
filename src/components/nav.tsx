@@ -5,52 +5,19 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import {
-  LayoutGrid,
-  Users,
-  Building2,
-  CalendarClock,
-  CalendarRange,
-  Fingerprint,
-  PalmtreeIcon,
-  Plane,
-  FileSignature,
-  ShieldCheck,
   UserRound,
   LogOut,
-  Banknote,
-  BarChart3,
-  ClipboardCheck,
-  Stethoscope,
-  GraduationCap,
   X,
   PanelLeftClose,
   PanelLeftOpen,
-  type LucideIcon,
 } from "lucide-react";
-import { accessFor, canRead, ROLE_LABELS, type Module, type Role } from "@/lib/roles";
+import { ROLE_LABELS, type Role } from "@/lib/roles";
 import { AvatarImage } from "@/lib/avatars";
 import { LogoMark, PeopleWordmark } from "@/components/brand/logo";
 import { useMobileNav } from "@/components/mobile-nav-context";
+import { NAV_GROUPS, isNavItemVisible, type NavItem } from "@/components/nav-items";
 
 const SIDEBAR_STORAGE_KEY = "sidebar-collapsed";
-
-const NAV_ITEMS: { href: string; label: string; module: Module; icon: LucideIcon }[] = [
-  { href: "/dashboard", label: "Dashboard", module: "recursos", icon: LayoutGrid },
-  { href: "/colaboradores", label: "Colaboradores", module: "recursos", icon: Users },
-  { href: "/estrutura", label: "Estrutura Organizacional", module: "recursos", icon: Building2 },
-  { href: "/horarios", label: "Horários", module: "horarios", icon: CalendarClock },
-  { href: "/escalas", label: "Escalas", module: "horarios", icon: CalendarRange },
-  { href: "/picagens", label: "Picagens", module: "picagens", icon: Fingerprint },
-  { href: "/ausencias", label: "Ausências", module: "ausencias", icon: PalmtreeIcon },
-  { href: "/ferias", label: "Férias", module: "ferias", icon: Plane },
-  { href: "/contratos", label: "Contratos", module: "contratos", icon: FileSignature },
-  { href: "/payroll", label: "Payroll", module: "payroll", icon: Banknote },
-  { href: "/relatorios", label: "Relatórios", module: "relatorios", icon: BarChart3 },
-  { href: "/avaliacoes", label: "Avaliações de Desempenho", module: "avaliacoes", icon: ClipboardCheck },
-  { href: "/medicina-trabalho", label: "Medicina do Trabalho", module: "medicina_trabalho", icon: Stethoscope },
-  { href: "/formacao", label: "Formação", module: "formacao", icon: GraduationCap },
-  { href: "/acessos", label: "Perfis e Acessos", module: "acessos", icon: ShieldCheck },
-];
 
 // Recolhe/expande sem estado em React: tal como o ThemeToggle, alterna
 // diretamente uma classe em <html> e persiste em localStorage — evita
@@ -78,15 +45,10 @@ export function Nav({
   const pathname = usePathname();
   const { isOpen, close } = useMobileNav();
 
-  const visibleItems = NAV_ITEMS.filter((item) => {
-    if (item.href === "/dashboard") return true;
-    // "Contratos" é a lista/gestão de todos os perfis de contrato da
-    // empresa — nunca scoped a "own" (ver /contratos). Um colaborador vê o
-    // seu próprio contrato no separador "Contratos" da sua ficha, dentro de
-    // Colaboradores, não aqui.
-    if (item.href === "/contratos") return accessFor(roles, item.module) === "rw" || accessFor(roles, item.module) === "ro";
-    return canRead(roles, item.module);
-  });
+  const visibleGroups = NAV_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter((item: NavItem) => isNavItemVisible(roles, item)),
+  })).filter((group) => group.items.length > 0);
 
   // Fecha a gaveta automaticamente ao navegar (ecrãs pequenos).
   useEffect(() => {
@@ -146,28 +108,37 @@ export function Nav({
           </button>
         </div>
 
-        <nav className="flex-1 space-y-0.5 overflow-y-auto overflow-x-hidden px-3 py-4">
-          {visibleItems.map((item) => {
-            const active =
-              pathname === item.href || pathname.startsWith(item.href + "/");
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                prefetch={false}
-                title={item.label}
-                className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors lg:sidebar-collapsed:justify-center lg:sidebar-collapsed:px-0 ${
-                  active
-                    ? "bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-400"
-                    : "text-stone-600 hover:bg-stone-100 hover:text-stone-900 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100"
-                }`}
-              >
-                <Icon size={17} strokeWidth={2} className={`shrink-0 ${active ? "text-violet-600 dark:text-violet-400" : "text-stone-500"}`} />
-                <span className="lg:sidebar-collapsed:hidden">{item.label}</span>
-              </Link>
-            );
-          })}
+        <nav className="flex-1 space-y-4 overflow-y-auto overflow-x-hidden px-3 py-4">
+          {visibleGroups.map((group) => (
+            <div key={group.label}>
+              <p className="mb-1 px-3 text-[10px] font-semibold uppercase tracking-wider text-stone-400 dark:text-stone-600 lg:sidebar-collapsed:hidden">
+                {group.label}
+              </p>
+              <div className="space-y-0.5">
+                {group.items.map((item) => {
+                  const active =
+                    pathname === item.href || pathname.startsWith(item.href + "/");
+                  const Icon = item.icon;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      prefetch={false}
+                      title={item.label}
+                      className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors lg:sidebar-collapsed:justify-center lg:sidebar-collapsed:px-0 ${
+                        active
+                          ? "bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-400"
+                          : "text-stone-600 hover:bg-stone-100 hover:text-stone-900 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100"
+                      }`}
+                    >
+                      <Icon size={17} strokeWidth={2} className={`shrink-0 ${active ? "text-violet-600 dark:text-violet-400" : "text-stone-500"}`} />
+                      <span className="lg:sidebar-collapsed:hidden">{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </nav>
 
         <div className="border-t border-stone-200 p-4 dark:border-stone-800">

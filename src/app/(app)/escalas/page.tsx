@@ -30,6 +30,8 @@ import { getHolidaysInRange, isHolidayForMunicipality } from "@/lib/holidays";
 import Link from "next/link";
 import type { Prisma } from "@prisma/client";
 import { CalendarRange, ChevronLeft, ChevronRight } from "lucide-react";
+import { CollapsibleLegend } from "./collapsible-legend";
+import { PrintScheduleButton } from "./print-schedule-button";
 
 // Os filtros aceitam vários valores por campo — quando só há um valor
 // selecionado o Next.js entrega uma string simples (não um array de um
@@ -237,22 +239,24 @@ function PeriodStatusBadge({ shifts }: { shifts: { status: string }[] }) {
 
 function StatusLegend() {
   return (
-    <p className="mt-3 flex flex-wrap items-center gap-3 text-xs text-stone-500 dark:text-stone-400">
-      <span className="flex items-center gap-1">
-        <Badge color="amber">rascunho</Badge> por publicar
-      </span>
-      <span className="flex items-center gap-1">
-        <Badge color="green">publicado</Badge>
-      </span>
-      <span className="flex items-center gap-1">
-        <Badge color="red">alterado após publicação</Badge>
-      </span>
-      <span className="flex items-center gap-1">
-        <Badge color="blue">férias</Badge> / <Badge color="red">baixa</Badge> / <Badge color="amber">formação</Badge> /{" "}
-        <Badge color="slate">outra ausência</Badge> / <Badge color="amber">feriado</Badge>
-      </span>
-      <span className="flex items-center gap-1 italic text-stone-400 dark:text-stone-600">Folga — sem turno nem ausência</span>
-    </p>
+    <CollapsibleLegend>
+      <p className="flex flex-wrap items-center gap-3 text-xs text-stone-500 dark:text-stone-400">
+        <span className="flex items-center gap-1">
+          <Badge color="amber">rascunho</Badge> por publicar
+        </span>
+        <span className="flex items-center gap-1">
+          <Badge color="green">publicado</Badge>
+        </span>
+        <span className="flex items-center gap-1">
+          <Badge color="red">alterado após publicação</Badge>
+        </span>
+        <span className="flex items-center gap-1">
+          <Badge color="blue">férias</Badge> / <Badge color="red">baixa</Badge> / <Badge color="amber">formação</Badge> /{" "}
+          <Badge color="slate">outra ausência</Badge> / <Badge color="amber">feriado</Badge>
+        </span>
+        <span className="flex items-center gap-1 italic text-stone-400 dark:text-stone-600">Folga — sem turno nem ausência</span>
+      </p>
+    </CollapsibleLegend>
   );
 }
 
@@ -519,6 +523,7 @@ async function WeekView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <PrintScheduleButton />
           <SchedulePdfButton
             title={`Escala semanal — ${weekLabel}`}
             subtitle={filterSubtitle(filterDepartmentIds, filterTeamIds, departments, teams)}
@@ -631,6 +636,7 @@ async function MonthView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <PrintScheduleButton />
           <SchedulePdfButton
             title={`Escala mensal — ${monthLabel}`}
             subtitle={filterSubtitle(filterDepartmentIds, filterTeamIds, departments, teams)}
