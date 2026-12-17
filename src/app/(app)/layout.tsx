@@ -1,7 +1,8 @@
 import { requireUser } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { ROLES, ROLE_LABELS } from "@/lib/roles";
-import { Nav, searchablePagesFor } from "@/components/nav";
+import { Nav } from "@/components/nav";
+import { searchablePagesFor } from "@/components/nav-items";
 import { TopBar } from "@/components/topbar/topbar";
 import { getNotifications, getUnreadMessageCount } from "@/lib/notifications";
 import { getAllowedRecipients } from "@/lib/messaging";
