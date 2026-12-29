@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireUser } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { employeeScopeWhere, hasOrgWideOrTeamScope } from "@/lib/scope";
@@ -7,6 +8,12 @@ import { SaveBanner } from "@/components/save-banner";
 import { EmployeesTable } from "./employees-table";
 import type { Prisma } from "@prisma/client";
 import { Users, UserCheck, UserPlus, ShieldOff } from "lucide-react";
+
+const STATUS_OPTIONS = [
+  { value: "", label: "Todos" },
+  { value: "ACTIVE", label: "Ativo" },
+  { value: "INACTIVE", label: "Inativo" },
+] as const;
 
 export default async function ColaboradoresPage({
   searchParams,
@@ -132,20 +139,6 @@ export default async function ColaboradoresPage({
               ))}
             </select>
           </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-stone-600 dark:text-stone-400">
-              Estado
-            </label>
-            <select
-              name="status"
-              defaultValue={params.status ?? ""}
-              className="rounded-md border border-stone-300 px-3 py-1.5 text-sm dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100"
-            >
-              <option value="">Todos</option>
-              <option value="ACTIVE">Ativo</option>
-              <option value="INACTIVE">Inativo</option>
-            </select>
-          </div>
           <button
             type="submit"
             className="rounded-md bg-stone-800 px-3 py-1.5 text-sm font-medium text-white hover:bg-stone-900 dark:bg-violet-600 dark:hover:bg-violet-700"
@@ -153,6 +146,32 @@ export default async function ColaboradoresPage({
             Filtrar
           </button>
         </form>
+
+        <div className="mt-3 flex items-center gap-1.5">
+          <span className="text-xs font-medium text-stone-600 dark:text-stone-400">Estado</span>
+          <div className="flex rounded-full border border-stone-200 p-0.5 dark:border-stone-700">
+            {STATUS_OPTIONS.map((opt) => {
+              const usp = new URLSearchParams();
+              if (params.q) usp.set("q", params.q);
+              if (params.departmentId) usp.set("departmentId", params.departmentId);
+              if (opt.value) usp.set("status", opt.value);
+              const active = (params.status ?? "") === opt.value;
+              return (
+                <Link
+                  key={opt.value}
+                  href={`/colaboradores?${usp.toString()}`}
+                  className={`rounded-full px-3 py-1 text-xs font-medium ${
+                    active
+                      ? "bg-stone-800 text-white dark:bg-violet-600"
+                      : "text-stone-600 hover:bg-stone-100 dark:text-stone-400 dark:hover:bg-stone-800"
+                  }`}
+                >
+                  {opt.label}
+                </Link>
+              );
+            })}
+          </div>
+        </div>
       </Card>
 
       <EmployeesTable employees={employees} departments={departments} canEdit={canEdit} />
