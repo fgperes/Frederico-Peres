@@ -11,7 +11,7 @@ import { CancelAbsenceButton } from "./cancel-absence-button";
 import { DecideAbsenceActions } from "./decide-absence-actions";
 import { isoDate } from "@/lib/dates";
 import type { AbsenceDayMark } from "./absence-calendar";
-import type { AbsenceSummary } from "./absence-request-modal";
+import { AbsenceRequestModal, type AbsenceSummary } from "./absence-request-modal";
 import { TeamCalendarGrid } from "./team-calendar-grid";
 import { redirect } from "next/navigation";
 
@@ -20,6 +20,13 @@ const STATUS_COLOR: Record<string, "green" | "red" | "amber" | "slate"> = {
   REJECTED: "red",
   PENDING: "amber",
   CANCELLED: "slate",
+};
+
+const STATUS_LABEL: Record<string, string> = {
+  APPROVED: "Aprovado",
+  REJECTED: "Rejeitado",
+  PENDING: "Pendente",
+  CANCELLED: "Cancelado",
 };
 
 type AbsenceWithEmployeeAndType = Prisma.AbsenceGetPayload<{
@@ -276,6 +283,23 @@ export default async function AusenciasPage({
             </Card>
           )}
 
+          {canManage && (
+            <Card>
+              <h2 className="mb-3 text-sm font-semibold text-stone-900 dark:text-stone-100">Calendário de Equipa (mês atual)</h2>
+              <TeamCalendarGrid
+                rows={teamCalendar.map((a) => ({
+                  employeeId: a.employeeId,
+                  employeeName: `${a.employee.firstName} ${a.employee.lastName}`,
+                  status: a.status,
+                  startDate: a.startDate,
+                  endDate: a.endDate,
+                }))}
+                monthStart={monthStart}
+                monthEnd={monthEnd}
+              />
+            </Card>
+          )}
+
           {!targetEmployeeId ? (
             <Card>
               <EmptyState
@@ -301,27 +325,20 @@ export default async function AusenciasPage({
               />
             </div>
           )}
-
-          {canManage && (
-            <Card>
-              <h2 className="mb-3 text-sm font-semibold text-stone-900 dark:text-stone-100">Calendário de Equipa (mês atual)</h2>
-              <TeamCalendarGrid
-                rows={teamCalendar.map((a) => ({
-                  employeeId: a.employeeId,
-                  employeeName: `${a.employee.firstName} ${a.employee.lastName}`,
-                  status: a.status,
-                  startDate: a.startDate,
-                  endDate: a.endDate,
-                }))}
-                monthStart={monthStart}
-                monthEnd={monthEnd}
-              />
-            </Card>
-          )}
         </div>
 
         {targetEmployeeId && (
           <div className="space-y-6 lg:col-span-1">
+            <AbsenceRequestModal
+              open
+              employeeId={targetEmployeeId}
+              employeeName={employeeName}
+              year={year}
+              absences={absenceSummaries}
+              absenceTypes={absenceTypeOptions}
+              variant="inline"
+            />
+
             {canManage && (
               <Card>
                 <h2 className="mb-3 text-sm font-semibold text-stone-900 dark:text-stone-100">Resumo por tipo ({year})</h2>
@@ -364,7 +381,7 @@ export default async function AusenciasPage({
                         <span>
                           {a.typeName} · {a.days}d
                         </span>
-                        <Badge color={STATUS_COLOR[a.status]}>{a.status}</Badge>
+                        <Badge color={STATUS_COLOR[a.status]}>{STATUS_LABEL[a.status] ?? a.status}</Badge>
                       </div>
                       <div className="text-xs text-stone-500 dark:text-stone-400">
                         {new Date(`${a.startDate}T00:00:00`).toLocaleDateString("pt-PT")} —{" "}

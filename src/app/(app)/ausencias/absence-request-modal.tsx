@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Modal } from "@/components/modal";
-import { Button } from "@/components/ui";
+import { Button, Card } from "@/components/ui";
 import { getMonthStart, getMonthDays, isoDate, addMonthsIso } from "@/lib/dates";
 import { readFileAsDataUrl } from "@/lib/client-files";
 import { requestAbsenceDays, cancelAbsence } from "./actions";
@@ -73,15 +73,21 @@ export function AbsenceRequestModal({
   absences,
   absenceTypes,
   anchorIso,
+  variant = "modal",
 }: {
   open: boolean;
-  onClose: () => void;
+  onClose?: () => void;
   employeeId: string;
   employeeName: string;
   year: number;
   absences: AbsenceSummary[];
   absenceTypes: AbsenceTypeOption[];
   anchorIso?: string;
+  // O design mostra "Pedido de Ausência" como um painel sempre visível na
+  // coluna da direita (variant="inline"), em vez de uma modal. O uso
+  // original (clicar num dia do calendário para marcar ou ver o detalhe de
+  // um pedido existente) continua a usar a modal (variant="modal").
+  variant?: "modal" | "inline";
 }) {
   const router = useRouter();
 
@@ -158,9 +164,25 @@ export function AbsenceRequestModal({
     setMonthIso(next);
   }
 
+  function resetForm() {
+    setMonthIso(defaultMonthIso);
+    setTypeId(defaultTypeId);
+    setSelected(new Set());
+    setReason("");
+    setCountsAsTraining(false);
+    setTrainingHours("");
+    setFile(null);
+    setError(null);
+    setFileInputKey((k) => k + 1);
+  }
+
   function handleClose() {
     setError(null);
-    onClose();
+    if (variant === "inline") {
+      resetForm();
+      return;
+    }
+    onClose?.();
   }
 
   function handleCancelExisting() {
@@ -173,7 +195,7 @@ export function AbsenceRequestModal({
         return;
       }
       router.refresh();
-      onClose();
+      onClose?.();
     });
   }
 
@@ -213,8 +235,12 @@ export function AbsenceRequestModal({
         return;
       }
       router.refresh();
-      setSelected(new Set());
-      onClose();
+      if (variant === "inline") {
+        resetForm();
+      } else {
+        setSelected(new Set());
+        onClose?.();
+      }
     });
   }
 
@@ -270,9 +296,8 @@ export function AbsenceRequestModal({
     );
   }
 
-  return (
-    <Modal open={open} onClose={handleClose} title="Pedido de Ausência" widthClassName="max-w-xl">
-      <div className="space-y-4">
+  const formBody = (
+    <div className="space-y-4">
         <p className="text-sm text-stone-600 dark:text-stone-400">
           Colaborador: <span className="font-medium text-stone-900 dark:text-stone-100">{employeeName}</span>
         </p>
@@ -444,13 +469,27 @@ export function AbsenceRequestModal({
 
         <div className="flex justify-end gap-2">
           <Button variant="secondary" onClick={handleClose} disabled={pending}>
-            Cancelar
+            {variant === "inline" ? "Limpar" : "Cancelar"}
           </Button>
           <Button onClick={handleSubmit} disabled={pending || selected.size === 0}>
             {pending ? "A submeter..." : "Submeter pedido"}
           </Button>
         </div>
-      </div>
+    </div>
+  );
+
+  if (variant === "inline") {
+    return (
+      <Card>
+        <h2 className="mb-3 text-sm font-semibold text-stone-900 dark:text-stone-100">Pedido de Ausência</h2>
+        {formBody}
+      </Card>
+    );
+  }
+
+  return (
+    <Modal open={open} onClose={handleClose} title="Pedido de Ausência" widthClassName="max-w-xl">
+      {formBody}
     </Modal>
   );
 }
