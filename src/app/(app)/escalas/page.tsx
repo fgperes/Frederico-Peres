@@ -33,6 +33,8 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { CollapsibleLegend } from "./collapsible-legend";
 import { PrintScheduleButton } from "./print-schedule-button";
 import { PeriodSummary } from "./period-summary";
+import { EmployeeQuickSearch } from "./employee-quick-search";
+import { PeriodDateJump } from "./period-date-jump";
 
 // Os filtros aceitam vários valores por campo — quando só há um valor
 // selecionado o Next.js entrega uma string simples (não um array de um
@@ -112,26 +114,58 @@ export default async function EscalasPage({
 
   const filterQuery = buildFilterQuery(filterDepartmentIds, filterTeamIds, filterEmployeeIds);
 
+  const periodStartDate = view === "month" ? getMonthStart(params.month) : getWeekStart(params.week);
+  const periodEndDate =
+    view === "month" ? getMonthDays(periodStartDate).at(-1)! : getWeekDays(periodStartDate)[6];
+  const periodFromIso = isoDate(periodStartDate);
+  const periodToIso = isoDate(periodEndDate);
   const periodLabel =
     view === "month"
-      ? getMonthStart(params.month).toLocaleDateString("pt-PT", { month: "long", year: "numeric" })
-      : (() => {
-          const weekStart = getWeekStart(params.week);
-          const weekDays = getWeekDays(weekStart);
-          return `${weekStart.toLocaleDateString("pt-PT")} a ${weekDays[6].toLocaleDateString("pt-PT")}`;
-        })();
+      ? periodStartDate.toLocaleDateString("pt-PT", { month: "long", year: "numeric" })
+      : `${periodStartDate.toLocaleDateString("pt-PT")} a ${periodEndDate.toLocaleDateString("pt-PT")}`;
+
+  const viewData =
+    view === "week"
+      ? await loadWeekView({
+          params,
+          filterQuery,
+          employees,
+          employeeIds,
+          departments,
+          teams,
+          canEdit,
+          branding,
+          shiftTemplates,
+        })
+      : await loadMonthView({
+          params,
+          filterQuery,
+          employees,
+          employeeIds,
+          departments,
+          teams,
+          canEdit,
+          branding,
+          shiftTemplates,
+        });
+
+  const description = `${periodLabel} · ${filterSubtitle(filterDepartmentIds, filterTeamIds, departments, teams)} · ${viewData.shiftCounts.draft} turnos em rascunho, ${viewData.shiftCounts.published} publicados`;
 
   return (
     <div>
-      <PageHeader
-        title="Escalas"
-        description={`${periodLabel} · ${filterSubtitle(filterDepartmentIds, filterTeamIds, departments, teams)}`}
-      />
+      <PageHeader title="Escalas" description={description} />
 
-      {/* Uma só barra: navegação de vista + filtro + exportação + legenda —
-          tal como no design, em vez de espalhado por vários cartões. */}
+      {/* Uma só barra: período + filtro + pesquisa + exportação + legenda —
+          tal como no design, em vez de espalhado por vários cartões. O que
+          o design não mostra (Semana/Mês/Execução) fica discreto à direita. */}
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <EscalasNavPills active={view} filterQuery={filterQuery} />
+        <PeriodDateJump
+          view={view}
+          fromIso={periodFromIso}
+          toIso={periodToIso}
+          basePath="/escalas"
+          filterQuery={filterQuery}
+        />
         <ScheduleFilterPanel
           departments={departments}
           teams={teams}
@@ -144,8 +178,18 @@ export default async function EscalasPage({
           week={params.week}
           month={params.month}
         />
+        <EmployeeQuickSearch
+          employees={allEmployees.map((e) => ({ id: e.id, name: `${e.firstName} ${e.lastName}` }))}
+          basePath="/escalas"
+          view={view}
+          week={params.week}
+          month={params.month}
+          filterQuery={filterQuery}
+        />
         <div className="ml-auto flex flex-wrap items-center gap-2">
+          {viewData.topBarExtra}
           <StatusLegend />
+          <EscalasNavPills active={view} filterQuery={filterQuery} />
         </div>
       </div>
 
@@ -154,44 +198,12 @@ export default async function EscalasPage({
           departments={departments.map((d) => ({ id: d.id, name: d.name }))}
           teams={teams.map((t) => ({ id: t.id, name: t.name, departmentId: t.departmentId }))}
           employees={employees.map((e) => ({ id: e.id, name: `${e.firstName} ${e.lastName}`, departmentId: e.departmentId, teamId: e.teamId }))}
-          defaultFrom={
-            view === "month"
-              ? isoDate(getMonthStart(params.month))
-              : isoDate(getWeekStart(params.week))
-          }
-          defaultTo={
-            view === "month"
-              ? isoDate(getMonthDays(getMonthStart(params.month)).at(-1)!)
-              : isoDate(getWeekDays(getWeekStart(params.week))[6])
-          }
+          defaultFrom={periodFromIso}
+          defaultTo={periodToIso}
         />
       )}
 
-      {view === "week" ? (
-        <WeekView
-          params={params}
-          filterQuery={filterQuery}
-          employees={employees}
-          employeeIds={employeeIds}
-          departments={departments}
-          teams={teams}
-          canEdit={canEdit}
-          branding={branding}
-          shiftTemplates={shiftTemplates}
-        />
-      ) : (
-        <MonthView
-          params={params}
-          filterQuery={filterQuery}
-          employees={employees}
-          employeeIds={employeeIds}
-          departments={departments}
-          teams={teams}
-          canEdit={canEdit}
-          branding={branding}
-          shiftTemplates={shiftTemplates}
-        />
-      )}
+      {viewData.body}
     </div>
   );
 }
@@ -459,7 +471,7 @@ function pdfCellLabel(
   return "FO";
 }
 
-async function WeekView({
+async function loadWeekView({
   params,
   filterQuery,
   employees,
@@ -520,8 +532,25 @@ async function WeekView({
     cells: days.map((d) => pdfCellLabel(e.id, d, shifts, mergedAbsences)),
   }));
 
-  return (
+  const topBarExtra = (
     <>
+      <PrintScheduleButton />
+      <SchedulePdfButton
+        title={`Escala semanal — ${weekLabel}`}
+        subtitle={filterSubtitle(filterDepartmentIds, filterTeamIds, departments, teams)}
+        weekDayLabels={WEEKDAY_LABELS}
+        rows={pdfRows}
+        clientCompanyName={branding.clientCompanyName}
+        clientCompanyLogo={branding.clientCompanyLogo}
+      />
+    </>
+  );
+
+  const body = (
+    <>
+      {/* Navegação de período e envio aos colaboradores: não aparecem no
+          mockup (que mostra só De/Até), por isso ficam discretos aqui, mesmo
+          acima da grelha, em vez de na barra principal. */}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-3">
           <PeriodNav
@@ -532,19 +561,7 @@ async function WeekView({
           />
           <PeriodStatusBadge shifts={shifts} />
         </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <PrintScheduleButton />
-          <SchedulePdfButton
-            title={`Escala semanal — ${weekLabel}`}
-            subtitle={filterSubtitle(filterDepartmentIds, filterTeamIds, departments, teams)}
-            weekDayLabels={WEEKDAY_LABELS}
-            rows={pdfRows}
-            clientCompanyName={branding.clientCompanyName}
-            clientCompanyLogo={branding.clientCompanyLogo}
-          />
-          {canEdit && <SendScheduleButton employeeIds={employeeIds} weekLabel={weekLabel} />}
-        </div>
+        {canEdit && <SendScheduleButton employeeIds={employeeIds} weekLabel={weekLabel} />}
       </div>
 
       <ScheduleAlertsBanner alerts={alerts} />
@@ -570,9 +587,18 @@ async function WeekView({
       </div>
     </>
   );
+
+  return {
+    topBarExtra,
+    body,
+    shiftCounts: {
+      draft: shifts.filter((s) => s.status === "DRAFT").length,
+      published: shifts.filter((s) => s.status === "PUBLISHED").length,
+    },
+  };
 }
 
-async function MonthView({
+async function loadMonthView({
   params,
   filterQuery,
   employees,
@@ -636,7 +662,21 @@ async function MonthView({
     cells: days.map((d) => pdfCellLabel(e.id, d, shifts, mergedAbsences)),
   }));
 
-  return (
+  const topBarExtra = (
+    <>
+      <PrintScheduleButton />
+      <SchedulePdfButton
+        title={`Escala mensal — ${monthLabel}`}
+        subtitle={filterSubtitle(filterDepartmentIds, filterTeamIds, departments, teams)}
+        weekDayLabels={dayLabels}
+        rows={pdfRows}
+        clientCompanyName={branding.clientCompanyName}
+        clientCompanyLogo={branding.clientCompanyLogo}
+      />
+    </>
+  );
+
+  const body = (
     <>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-3">
@@ -649,19 +689,7 @@ async function MonthView({
           <MonthYearPicker year={monthStart.getFullYear()} month={monthStart.getMonth()} filterQuery={filterQuery} />
           <PeriodStatusBadge shifts={shifts} />
         </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <PrintScheduleButton />
-          <SchedulePdfButton
-            title={`Escala mensal — ${monthLabel}`}
-            subtitle={filterSubtitle(filterDepartmentIds, filterTeamIds, departments, teams)}
-            weekDayLabels={dayLabels}
-            rows={pdfRows}
-            clientCompanyName={branding.clientCompanyName}
-            clientCompanyLogo={branding.clientCompanyLogo}
-          />
-          {canEdit && <SendScheduleButton employeeIds={employeeIds} weekLabel={monthLabel} />}
-        </div>
+        {canEdit && <SendScheduleButton employeeIds={employeeIds} weekLabel={monthLabel} />}
       </div>
 
       <ScheduleAlertsBanner alerts={alerts} />
@@ -687,4 +715,13 @@ async function MonthView({
       </div>
     </>
   );
+
+  return {
+    topBarExtra,
+    body,
+    shiftCounts: {
+      draft: shifts.filter((s) => s.status === "DRAFT").length,
+      published: shifts.filter((s) => s.status === "PUBLISHED").length,
+    },
+  };
 }

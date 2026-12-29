@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { AlertTriangle, Plus, Stethoscope } from "lucide-react";
 import { isoDate } from "@/lib/dates";
 import { shiftDurationHours } from "@/lib/schedule";
-import { Badge, EmptyState } from "@/components/ui";
+import { EmptyState } from "@/components/ui";
 import { AvatarImage } from "@/lib/avatars";
 import { ShiftModal, type ShiftTemplateOption, type EditingShift } from "./shift-modal";
 import { moveShiftAction, copyShiftAction } from "./actions";
@@ -45,25 +45,33 @@ export type CoverageDay = { dateIso: string; scheduled: number; recommended: num
 
 export type GridWorkMedicine = { employeeId: string; date: Date; time: string };
 
-// Converte a cor hex do modelo de turno (ex.: "#2563eb") num par
-// fundo/texto suave para o chip da grelha — não usamos a cor sólida
-// diretamente para manter contraste de leitura em ambos os temas.
-function chipTint(hex: string | null | undefined, editedAfterPublish: boolean): { bg: string; text: string; border: string } {
+// Converte a cor hex do modelo de turno (ex.: "#2563eb") no estilo do chip
+// da grelha — tal como no design: bloco cheio (cor sólida, texto branco)
+// para turnos publicados, e o mesmo tom em claro com contorno tracejado
+// para rascunhos, para distinguir os dois estados à vista sem precisar do
+// pontinho de estado.
+function chipTint(
+  hex: string | null | undefined,
+  editedAfterPublish: boolean,
+  published: boolean
+): { bg: string; text: string; border: string; dashed: boolean } {
   if (editedAfterPublish) {
     // Cor própria e fixa para turnos alterados depois de publicados —
     // sobrepõe-se à cor do modelo para ser inconfundível.
-    return { bg: "#ffe4e6", text: "#9f1239", border: "#fda4af" };
+    return { bg: "#e11d48", text: "#ffffff", border: "#e11d48", dashed: false };
   }
-  if (!hex || !/^#[0-9a-fA-F]{6}$/.test(hex)) {
-    return { bg: "#ede9fe", text: "#5b21b6", border: "#c4b5fd" }; // violeta por omissão
+  const base = hex && /^#[0-9a-fA-F]{6}$/.test(hex) ? hex : "#7c3aed"; // violeta por omissão
+  if (published) {
+    return { bg: base, text: "#ffffff", border: base, dashed: false };
   }
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
+  const r = parseInt(base.slice(1, 3), 16);
+  const g = parseInt(base.slice(3, 5), 16);
+  const b = parseInt(base.slice(5, 7), 16);
   return {
-    bg: `rgba(${r}, ${g}, ${b}, 0.12)`,
-    text: hex,
-    border: `rgba(${r}, ${g}, ${b}, 0.35)`,
+    bg: `rgba(${r}, ${g}, ${b}, 0.14)`,
+    text: base,
+    border: `rgba(${r}, ${g}, ${b}, 0.5)`,
+    dashed: true,
   };
 }
 
@@ -258,8 +266,8 @@ export function ScheduleGrid({
                         <div className="min-w-0">
                           <p className="truncate font-medium text-stone-900 dark:text-stone-100">{employeeName}</p>
                           <p className="text-xs text-stone-500 dark:text-stone-400">
-                            {formatPlannedHours(planned)} planeado(s)
-                            <span className="text-stone-400 dark:text-stone-600"> · {e.weeklyHours}h/sem. contrato</span>
+                            {e.weeklyHours}h
+                            <span className="text-stone-400 dark:text-stone-600"> · {formatPlannedHours(planned)} planeadas</span>
                           </p>
                         </div>
                       </div>
@@ -339,9 +347,10 @@ export function ScheduleGrid({
                                 }
                               />
                             ) : absence ? (
-                              <Badge color={absenceBadgeColor(absence.label, absence.isVacation, absence.isHoliday)}>
-                                {absence.label}
-                              </Badge>
+                              <AbsenceBlock
+                                label={absence.label}
+                                colorKey={absenceBadgeColor(absence.label, absence.isVacation, absence.isHoliday)}
+                              />
                             ) : holidayLabel ? (
                               <button
                                 type="button"
@@ -432,13 +441,13 @@ function ShiftChip({
   onDragStart: (e: DragEvent<HTMLDivElement>) => void;
   onClick?: () => void;
 }) {
-  const tint = chipTint(shift.shiftTemplate?.color, shift.editedAfterPublish);
   const published = shift.status === "PUBLISHED";
+  const tint = chipTint(shift.shiftTemplate?.color, shift.editedAfterPublish, published);
   const statusLabel = shift.editedAfterPublish
     ? "Publicado — alterado após publicação"
     : published
       ? "Publicado"
-      : "Rascunho";
+      : "Rascunho — ainda por publicar";
   return (
     <div
       role={onClick ? "button" : undefined}
@@ -450,22 +459,42 @@ function ShiftChip({
       className={`relative mx-auto flex max-w-[110px] flex-col rounded-lg px-2 py-1.5 text-left ${
         onClick ? "cursor-pointer" : ""
       } ${draggable ? "cursor-grab active:cursor-grabbing" : ""}`}
-      style={{ backgroundColor: tint.bg, border: `1px solid ${tint.border}` }}
+      style={{ backgroundColor: tint.bg, border: `1.5px ${tint.dashed ? "dashed" : "solid"} ${tint.border}` }}
       title={statusLabel}
     >
-      <span
-        className={`absolute top-1 right-1 h-1.5 w-1.5 rounded-full ${
-          shift.editedAfterPublish ? "bg-rose-500" : published ? "bg-emerald-500" : "bg-amber-500"
-        }`}
-      />
       <span className="text-[12px] leading-tight font-semibold" style={{ color: tint.text }}>
         {shift.startTime}-{shift.endTime}
       </span>
       {shift.shiftTemplate?.name && (
-        <span className="truncate text-[10px] leading-tight text-stone-500 dark:text-stone-400">
+        <span
+          className="truncate text-[10px] leading-tight"
+          style={{ color: tint.dashed ? tint.text : "rgba(255,255,255,0.85)" }}
+        >
           {shift.shiftTemplate.name}
         </span>
       )}
+    </div>
+  );
+}
+
+// Bloco cheio para ausências/férias/baixa/formação — mesma linguagem visual
+// dos turnos (bloco de cor sólida), em vez do badge arredondado pequeno
+// usado na legenda.
+const ABSENCE_BLOCK_COLORS: Record<"blue" | "red" | "amber" | "slate", string> = {
+  blue: "#3b82f6",
+  red: "#f43f5e",
+  amber: "#f59e0b",
+  slate: "#78716c",
+};
+
+function AbsenceBlock({ label, colorKey }: { label: string; colorKey: "blue" | "red" | "amber" | "slate" }) {
+  return (
+    <div
+      className="mx-auto flex h-7 max-w-[110px] items-center justify-center rounded-lg px-2 text-[11px] font-medium text-white"
+      style={{ backgroundColor: ABSENCE_BLOCK_COLORS[colorKey] }}
+      title={label}
+    >
+      <span className="truncate">{label}</span>
     </div>
   );
 }

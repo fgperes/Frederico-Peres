@@ -16,18 +16,20 @@ export function EscalasNavPills({
       key={href}
       href={href}
       prefetch={false}
-      className={`px-4 py-1.5 text-sm font-medium transition-colors ${
+      className={`px-2.5 py-1 text-xs font-medium transition-colors ${
         isActive
           ? "bg-violet-600 text-white"
-          : "bg-white text-stone-600 hover:bg-stone-50 dark:bg-stone-900 dark:text-stone-300 dark:hover:bg-stone-800"
+          : "bg-white text-stone-500 hover:bg-stone-50 dark:bg-stone-900 dark:text-stone-400 dark:hover:bg-stone-800"
       }`}
     >
       {label}
     </Link>
   );
 
+  // Não aparece no mockup (que mostra só a grelha semanal) — mantido,
+  // mas discreto: pastilhas pequenas, não o primeiro elemento da barra.
   return (
-    <div className="flex overflow-hidden rounded-full border border-stone-300 dark:border-stone-700">
+    <div className="flex overflow-hidden rounded-full border border-stone-200 dark:border-stone-800">
       {pill(`/escalas?view=week&${filterQuery}`, "Semana", active === "week")}
       {pill(`/escalas?view=month&${filterQuery}`, "Mês", active === "month")}
       {pill(`/escalas/execucao?${filterQuery}`, "Execução", active === "execucao")}

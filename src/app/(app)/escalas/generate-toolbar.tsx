@@ -94,15 +94,18 @@ export function GenerateToolbar({
     <>
       <div className="mb-3 rounded-lg border border-stone-200 bg-stone-50/60 px-3 py-2 dark:border-stone-800 dark:bg-stone-900/40">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={() => setParamsExpanded((v) => !v)}
-            className="flex items-center gap-2 rounded-lg border border-stone-300 px-3 py-1.5 text-sm text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800"
-          >
-            <SlidersHorizontal size={14} className="text-stone-400 dark:text-stone-500" />
-            {selected.size > 0 ? `${selected.size} colaborador(es)` : "Definir colaboradores"} · {from} a {to}
-            <ChevronDown size={13} className={`text-stone-400 transition-transform ${paramsExpanded ? "rotate-180" : ""}`} />
-          </button>
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-stone-500 dark:text-stone-400">Gerar para</span>
+            <button
+              type="button"
+              onClick={() => setParamsExpanded((v) => !v)}
+              className="flex items-center gap-2 rounded-lg border border-stone-300 px-3 py-1.5 text-sm text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800"
+            >
+              <SlidersHorizontal size={14} className="text-stone-400 dark:text-stone-500" />
+              {selected.size > 0 ? `${selected.size} colaborador(es)` : "Selecionar colaboradores"} · {from} a {to}
+              <ChevronDown size={13} className={`text-stone-400 transition-transform ${paramsExpanded ? "rotate-180" : ""}`} />
+            </button>
+          </div>
 
           <div className="flex flex-wrap gap-2">
             <Button disabled={disabled} onClick={() => setConfirm("generate")}>

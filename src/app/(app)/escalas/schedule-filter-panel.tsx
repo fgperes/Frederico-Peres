@@ -74,7 +74,7 @@ export function ScheduleFilterPanel({
         className="flex items-center gap-1.5 rounded-lg border border-stone-300 px-3 py-1.5 text-sm font-medium text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800"
       >
         <Filter size={14} className="text-stone-400 dark:text-stone-500" />
-        Filtro
+        Departamento / Equipa
         {activeCount > 0 && (
           <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-violet-600 px-1 text-[10px] font-semibold text-white">
             {activeCount}

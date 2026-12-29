@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Bell, ListTodo, MessageCircle, Clock, Menu } from "lucide-react";
+import { Bell, ListTodo, MessageCircle, Menu } from "lucide-react";
 import { DropdownButton } from "./dropdown-button";
 import { NotificationsPanel } from "./notifications-panel";
 import { TasksPanel } from "./tasks-panel";
 import { MessagesPanel } from "./messages-panel";
-import { ClockPanel } from "./clock-panel";
+import { ClockStatusButton } from "./clock-status-button";
 import { NewsComposer } from "./news-composer";
 import { ViewAsSwitcher } from "./view-as-switcher";
 import { GlobalSearch, type SearchablePage } from "./global-search";
@@ -103,16 +103,12 @@ export function TopBar({
         <ThemeToggle />
 
         {hasEmployee && mealStatus && (
-          <DropdownButton
-            icon={Clock}
-            label="Picagem rápida"
+          <ClockStatusButton
+            status={mealStatus}
             isOpen={open === "clock"}
             onToggle={() => toggle("clock")}
             onClose={() => setOpen(null)}
-            panelClassName="w-72"
-          >
-            <ClockPanel onNavigate={() => setOpen(null)} status={mealStatus} />
-          </DropdownButton>
+          />
         )}
 
         <div className="flex items-center gap-0.5 rounded-full border border-stone-200 p-0.5 dark:border-stone-700">
