@@ -12,6 +12,7 @@ import { JustifyForm } from "./justify-form";
 import { LocationButton } from "./location-button";
 import { PicagensTabs } from "./tabs";
 import { reviewJustification } from "./actions";
+import { ManualEntryButton } from "./manual-entry-button";
 import type { Prisma } from "@prisma/client";
 import { Fingerprint } from "lucide-react";
 import { formatDateTime } from "@/lib/format";
@@ -178,8 +179,63 @@ export default async function PicagensPage({
     dailyRows = buildDailyRows(recentEntries);
   }
 
+  const scopedEmployeesForManualEntry = canEdit
+    ? (await prisma.employee.findMany({ where: scope, select: { id: true, firstName: true, lastName: true } })).map(
+        (e) => ({ id: e.id, name: `${e.firstName} ${e.lastName}` })
+      )
+    : [];
+
   const deviationsInWindow = dailyRows.reduce((sum, row) => sum + row.deviations.length, 0);
   const visibleRows = onlyDeviations ? dailyRows.filter((row) => row.deviations.length > 0) : dailyRows;
+
+  const clockCard = user.employeeId && (
+    <Card className="mb-6">
+      <h2 className="mb-3 text-sm font-semibold text-stone-900 dark:text-stone-100">Relógio de Ponto</h2>
+      {mealStatus && <ClockWidget status={mealStatus} />}
+
+      <div className="mt-6">
+        <h3 className="mb-2 text-xs font-semibold uppercase text-stone-500 dark:text-stone-400">
+          Registos recentes
+        </h3>
+        {myEntries.length === 0 ? (
+          <EmptyState message="Sem registos ainda." />
+        ) : (
+          <ul className="divide-y divide-stone-100 text-sm dark:divide-stone-800">
+            {myEntries.map((entry) => (
+              <li key={entry.id} className="py-2">
+                <div className="flex items-center justify-between">
+                  <span>
+                    {TYPE_LABELS[entry.type]} — {formatDateTime(entry.timestamp)}
+                    {entry.terminalType && entry.terminalType !== "WEB" && (
+                      <span className="ml-1.5 text-xs text-stone-400 dark:text-stone-500">
+                        ({TERMINAL_LABELS[entry.terminalType] ?? entry.terminalType})
+                      </span>
+                    )}
+                  </span>
+                  {entry.hasDeviation && (
+                    <Badge color={entry.justificationStatus === "APPROVED" ? "green" : entry.justificationStatus === "REJECTED" ? "red" : "amber"}>
+                      {entry.deviationType} · {entry.justificationStatus ?? "PENDENTE"}
+                    </Badge>
+                  )}
+                </div>
+                {entry.latitude != null && entry.longitude != null && (
+                  <div className="mt-1">
+                    <LocationButton latitude={entry.latitude} longitude={entry.longitude} accuracy={entry.locationAccuracy} />
+                  </div>
+                )}
+                {entry.hasDeviation && !entry.justification && <JustifyForm entryId={entry.id} />}
+                {entry.justification && (
+                  <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
+                    Justificação: {entry.justification}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </Card>
+  );
 
   return (
     <div>
@@ -187,67 +243,10 @@ export default async function PicagensPage({
         icon={Fingerprint}
         title="Picagens"
         description="Registos de entrada e saída, desvios face à escala e terminais."
+        action={canEdit ? <ManualEntryButton employees={scopedEmployeesForManualEntry} /> : undefined}
       />
 
       <PicagensTabs showTerminais={canEdit} />
-
-      {user.employeeId && (
-        <Card className="mb-6">
-          <h2 className="mb-3 text-sm font-semibold text-stone-900 dark:text-stone-100">
-            Relógio de Ponto
-          </h2>
-          {mealStatus && <ClockWidget status={mealStatus} />}
-
-          <div className="mt-6">
-            <h3 className="mb-2 text-xs font-semibold uppercase text-stone-500 dark:text-stone-400">
-              Registos recentes
-            </h3>
-            {myEntries.length === 0 ? (
-              <EmptyState message="Sem registos ainda." />
-            ) : (
-              <ul className="divide-y divide-stone-100 text-sm dark:divide-stone-800">
-                {myEntries.map((entry) => (
-                  <li key={entry.id} className="py-2">
-                    <div className="flex items-center justify-between">
-                      <span>
-                        {TYPE_LABELS[entry.type]} —{" "}
-                        {formatDateTime(entry.timestamp)}
-                        {entry.terminalType && entry.terminalType !== "WEB" && (
-                          <span className="ml-1.5 text-xs text-stone-400 dark:text-stone-500">
-                            ({TERMINAL_LABELS[entry.terminalType] ?? entry.terminalType})
-                          </span>
-                        )}
-                      </span>
-                      {entry.hasDeviation && (
-                        <Badge color={entry.justificationStatus === "APPROVED" ? "green" : entry.justificationStatus === "REJECTED" ? "red" : "amber"}>
-                          {entry.deviationType} · {entry.justificationStatus ?? "PENDENTE"}
-                        </Badge>
-                      )}
-                    </div>
-                    {entry.latitude != null && entry.longitude != null && (
-                      <div className="mt-1">
-                        <LocationButton
-                          latitude={entry.latitude}
-                          longitude={entry.longitude}
-                          accuracy={entry.locationAccuracy}
-                        />
-                      </div>
-                    )}
-                    {entry.hasDeviation && !entry.justification && (
-                      <JustifyForm entryId={entry.id} />
-                    )}
-                    {entry.justification && (
-                      <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
-                        Justificação: {entry.justification}
-                      </p>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </Card>
-      )}
 
       {canEdit && (
         <>
@@ -322,6 +321,8 @@ export default async function PicagensPage({
             )}
           </Card>
 
+          {clockCard}
+
           <Card className="mb-6">
             <h2 className="mb-3 text-sm font-semibold text-stone-900 dark:text-stone-100">
               Desvios por Aprovar
@@ -371,6 +372,14 @@ export default async function PicagensPage({
           <Card>
             <h2 className="mb-3 text-sm font-semibold text-stone-900 dark:text-stone-100">
               Relatório Semanal de Assiduidade
+              {weeklyReport.length > 25 && (
+                <span className="ml-2 font-normal text-stone-400 dark:text-stone-500">
+                  · primeiros 25 de {weeklyReport.length}, ver{" "}
+                  <Link href="/relatorios?report=horas_realizadas" className="text-violet-700 hover:underline dark:text-violet-400">
+                    relatório completo
+                  </Link>
+                </span>
+              )}
             </h2>
             {weeklyReport.length === 0 ? (
               <EmptyState message="Sem dados para esta semana." />
@@ -386,7 +395,7 @@ export default async function PicagensPage({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
-                    {weeklyReport.map((r, i) => {
+                    {weeklyReport.slice(0, 25).map((r, i) => {
                       const diff = r.worked - r.contracted;
                       return (
                         <tr key={i}>
@@ -409,6 +418,8 @@ export default async function PicagensPage({
           </Card>
         </>
       )}
+
+      {!canEdit && clockCard}
 
       {!user.employeeId && !canEdit && (
         <EmptyState message="Não existe uma ficha de colaborador associada à sua conta." />

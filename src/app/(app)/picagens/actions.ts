@@ -105,3 +105,48 @@ export async function reviewJustification(entryId: string, status: "APPROVED" | 
 
   revalidatePath("/picagens");
 }
+
+export type ManualEntryState = { error?: string; success?: boolean };
+
+// "Correção manual" do design: um gestor/RH insere um registo de ponto em
+// falta (ou corrige um esquecimento) diretamente, sem passar pelo terminal/
+// app do colaborador — usa o mesmo classificador de desvios dos outros
+// canais, marcado com terminalType "OTHER" para se distinguir na origem.
+export async function createManualEntryAction(
+  _prev: ManualEntryState,
+  formData: FormData
+): Promise<ManualEntryState> {
+  const user = await requireUser();
+  if (!canWrite(user.roles, "picagens")) throw new Error("Sem permissão para corrigir picagens.");
+
+  const employeeId = String(formData.get("employeeId") ?? "");
+  const type = String(formData.get("type") ?? "") as "CLOCK_IN" | "CLOCK_OUT" | "BREAK_START" | "BREAK_END";
+  const dateStr = String(formData.get("date") ?? "");
+  const timeStr = String(formData.get("time") ?? "");
+  if (!employeeId || !type || !dateStr || !timeStr) {
+    return { error: "Preencha colaborador, tipo, data e hora." };
+  }
+
+  const timestamp = new Date(`${dateStr}T${timeStr}:00`);
+  if (Number.isNaN(timestamp.getTime())) {
+    return { error: "Data/hora inválida." };
+  }
+
+  const entry = await recordTimeClockEntry({
+    employeeId,
+    type,
+    timestamp,
+    terminalType: "OTHER",
+  });
+
+  await logAudit({
+    userId: user.id,
+    action: "CREATE",
+    entity: "TimeClockEntry",
+    entityId: entry.id,
+    details: `Correção manual — ${type}`,
+  });
+
+  revalidatePath("/picagens");
+  return { success: true };
+}
