@@ -14,10 +14,12 @@ function parseIdList(value: string | undefined): string[] {
   return value.split(",").map((s) => s.trim()).filter(Boolean);
 }
 
+const PAGE_SIZE = 25;
+
 export default async function PayrollPage({
   searchParams,
 }: {
-  searchParams: Promise<{ year?: string; month?: string; employees?: string }>;
+  searchParams: Promise<{ year?: string; month?: string; employees?: string; page?: string }>;
 }) {
   const user = await requireUser();
 
@@ -31,6 +33,7 @@ export default async function PayrollPage({
   const year = Number(params.year ?? now.getFullYear());
   const month = Number(params.month ?? now.getMonth() + 1);
   const canEdit = canWrite(user.roles, "payroll");
+  const page = Math.max(1, Number(params.page ?? 1));
 
   const scope = await employeeScopeWhere(user);
   const [departments, teams, allEmployees, payslips] = await Promise.all([
@@ -53,6 +56,17 @@ export default async function PayrollPage({
   const generatedCount = employees.filter((e) => payslipByEmployee.has(e.id)).length;
   const pendingCount = employees.length - generatedCount;
   const netTotal = employees.reduce((sum, e) => sum + (payslipByEmployee.get(e.id)?.netTotal ?? 0), 0);
+
+  const totalPages = Math.max(1, Math.ceil(employees.length / PAGE_SIZE));
+  const pagedEmployees = employees.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  function pageHref(targetPage: number) {
+    const qs = new URLSearchParams();
+    qs.set("year", String(year));
+    qs.set("month", String(month));
+    if (hasEmployeeFilter) qs.set("employees", Array.from(selectedEmployees).join(","));
+    qs.set("page", String(targetPage));
+    return `/payroll?${qs.toString()}`;
+  }
 
   return (
     <div>
@@ -160,24 +174,45 @@ export default async function PayrollPage({
             <EmptyState message="Sem colaboradores no seu âmbito." />
           </div>
         ) : (
-          <PayrollEmployeeTable
-            year={year}
-            month={month}
-            canEdit={canEdit}
-            employees={employees.map((e) => {
-              const payslip = payslipByEmployee.get(e.id);
-              return {
-                id: e.id,
-                firstName: e.firstName,
-                lastName: e.lastName,
-                baseSalary: e.baseSalary ?? null,
-                hasPayslip: !!payslip,
-                netTotal: payslip?.netTotal ?? null,
-                avatarKey: e.user?.avatarKey,
-                avatarImage: e.user?.avatarImage,
-              };
-            })}
-          />
+          <>
+            <PayrollEmployeeTable
+              year={year}
+              month={month}
+              canEdit={canEdit}
+              employees={pagedEmployees.map((e) => {
+                const payslip = payslipByEmployee.get(e.id);
+                return {
+                  id: e.id,
+                  firstName: e.firstName,
+                  lastName: e.lastName,
+                  baseSalary: e.baseSalary ?? null,
+                  hasPayslip: !!payslip,
+                  netTotal: payslip?.netTotal ?? null,
+                  avatarKey: e.user?.avatarKey,
+                  avatarImage: e.user?.avatarImage,
+                };
+              })}
+            />
+            {totalPages > 1 && (
+              <div className="flex items-center justify-between border-t border-stone-100 px-4 py-3 text-xs text-stone-500 dark:border-stone-800 dark:text-stone-400">
+                <span>
+                  Página {page} de {totalPages} · {employees.length} colaborador(es)
+                </span>
+                <div className="flex gap-3">
+                  {page > 1 && (
+                    <Link href={pageHref(page - 1)} className="font-medium text-violet-700 hover:underline dark:text-violet-400">
+                      Anterior
+                    </Link>
+                  )}
+                  {page < totalPages && (
+                    <Link href={pageHref(page + 1)} className="font-medium text-violet-700 hover:underline dark:text-violet-400">
+                      Seguinte
+                    </Link>
+                  )}
+                </div>
+              </div>
+            )}
+          </>
         )}
       </Card>
     </div>

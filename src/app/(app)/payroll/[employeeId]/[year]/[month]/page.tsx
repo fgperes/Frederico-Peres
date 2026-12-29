@@ -89,16 +89,61 @@ export default async function PayslipDetailPage({
         </Card>
       )}
 
+      <div className="mb-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
+        <Card>
+          <h2 className="mb-3 text-sm font-semibold text-stone-900 dark:text-stone-100">Vencimentos</h2>
+          <Rows rows={earningsLines.map((l) => [l.label, l.value] as [string, number])} />
+          <div className="mt-4 border-t border-stone-200 pt-3 text-right dark:border-stone-800">
+            <p className="text-sm font-semibold text-stone-900 dark:text-stone-100">
+              Total bruto: {fmt(breakdown.grossTotal)}
+            </p>
+          </div>
+        </Card>
+
+        <Card>
+          <h2 className="mb-3 text-sm font-semibold text-rose-700 dark:text-rose-400">Descontos</h2>
+          <Rows rows={deductionLines.map((l) => [l.label, l.value] as [string, number])} />
+          <div className="mt-4 border-t border-stone-200 pt-3 text-right dark:border-stone-800">
+            <p className="text-sm font-semibold text-stone-900 dark:text-stone-100">
+              Total descontos: {fmt(breakdown.grossTotal - breakdown.netTotal)}
+            </p>
+          </div>
+        </Card>
+      </div>
+
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-violet-700 p-6 text-white">
+        <div>
+          <p className="text-xs uppercase tracking-wide text-violet-200">Total líquido</p>
+          <p className="text-3xl font-semibold">{fmt(breakdown.netTotal)}</p>
+        </div>
+        {employee.iban && (
+          <p className="text-xs text-violet-200">
+            Transferência para {maskIban(employee.iban)}
+          </p>
+        )}
+      </div>
+
       <Card className="mb-6">
-        <h2 className="mb-3 text-sm font-semibold text-stone-900 dark:text-stone-100">Vencimentos</h2>
-        <Rows rows={earningsLines.map((l) => [l.label, l.value] as [string, number])} />
-
-        <h2 className="mb-3 mt-6 text-sm font-semibold text-stone-900 dark:text-stone-100">Descontos</h2>
-        <Rows rows={deductionLines.map((l) => [l.label, l.value] as [string, number])} />
-
-        <div className="mt-6 space-y-1 border-t border-stone-200 pt-4 text-right dark:border-stone-800">
-          <p className="text-sm text-stone-600 dark:text-stone-400">Total bruto: <span className="font-medium text-stone-900 dark:text-stone-100">{fmt(breakdown.grossTotal)}</span></p>
-          <p className="text-lg font-semibold text-stone-900 dark:text-stone-100">Total líquido: {fmt(breakdown.netTotal)}</p>
+        <h2 className="mb-3 text-sm font-semibold text-stone-900 dark:text-stone-100">Acumulados do ano</h2>
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <div>
+            <p className="text-xs text-stone-500 dark:text-stone-400">Bruto acumulado</p>
+            <p className="mt-1 text-lg font-semibold text-stone-900 dark:text-stone-100">{fmt(ytdGross)}</p>
+          </div>
+          <div>
+            <p className="text-xs text-stone-500 dark:text-stone-400">IRS retido</p>
+            <p className="mt-1 text-lg font-semibold text-stone-900 dark:text-stone-100">{fmt(ytdIrs)}</p>
+          </div>
+          <div>
+            <p className="text-xs text-stone-500 dark:text-stone-400">Segurança Social</p>
+            <p className="mt-1 text-lg font-semibold text-stone-900 dark:text-stone-100">{fmt(ytdSocialSecurity)}</p>
+          </div>
+          <div>
+            <p className="text-xs text-stone-500 dark:text-stone-400">Líquido acumulado</p>
+            <p className="mt-1 text-lg font-semibold text-stone-900 dark:text-stone-100">
+              {fmt(ytdGross - ytdIrs - ytdSocialSecurity)}
+            </p>
+          </div>
         </div>
       </Card>
 
@@ -174,4 +219,9 @@ function Rows({ rows }: { rows: ([string, number] | null)[] }) {
 
 function fmt(value: number): string {
   return `${value.toFixed(2)} €`;
+}
+
+function maskIban(iban: string): string {
+  const clean = iban.replace(/\s+/g, "");
+  return `PT${clean.slice(2, 4)} •••• •••• ${clean.slice(-4)}`;
 }
