@@ -2,8 +2,8 @@ import { requireUser } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { accessFor, canWrite } from "@/lib/roles";
 import { redirect } from "next/navigation";
-import { PageHeader, LinkButton } from "@/components/ui";
-import { GraduationCap } from "lucide-react";
+import { PageHeader, LinkButton, StatCard } from "@/components/ui";
+import { GraduationCap, Clock, Users, AlertTriangle, CalendarClock } from "lucide-react";
 import { FormacaoTabs } from "../tabs";
 import { FormacoesPanel } from "./formacoes-panel";
 
@@ -33,6 +33,28 @@ export default async function FormacoesPage() {
     }),
   ]);
 
+  const yearStart = new Date(new Date().getFullYear(), 0, 1);
+  const yearEnd = new Date(new Date().getFullYear() + 1, 0, 1);
+  const now = new Date();
+
+  const hoursByEmployeeThisYear = new Map<string, number>();
+  let totalHoursThisYear = 0;
+  let scheduledActions = 0;
+  for (const t of trainings) {
+    const sessionsThisYear = t.sessions.filter((s) => s.date >= yearStart && s.date < yearEnd);
+    const hoursThisYear = sessionsThisYear.reduce((sum, s) => sum + s.hours, 0);
+    totalHoursThisYear += hoursThisYear;
+    if (t.sessions.some((s) => s.date >= now)) scheduledActions++;
+    for (const enrollment of t.enrollments) {
+      hoursByEmployeeThisYear.set(
+        enrollment.employeeId,
+        (hoursByEmployeeThisYear.get(enrollment.employeeId) ?? 0) + hoursThisYear
+      );
+    }
+  }
+  const belowLegalMinimum = employees.filter((e) => (hoursByEmployeeThisYear.get(e.id) ?? 0) < 40).length;
+  const avgHoursPerEmployee = employees.length > 0 ? totalHoursThisYear / employees.length : 0;
+
   return (
     <div>
       <PageHeader
@@ -47,6 +69,19 @@ export default async function FormacoesPage() {
           ) : undefined
         }
       />
+
+      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard label="Horas de formação (ano)" value={`${totalHoursThisYear}h`} icon={Clock} accent="violet" />
+        <StatCard
+          label="Média por colaborador"
+          value={`${avgHoursPerEmployee.toFixed(1)}h`}
+          icon={Users}
+          accent="sky"
+        />
+        <StatCard label="Abaixo das 40h legais" value={belowLegalMinimum} icon={AlertTriangle} accent="amber" />
+        <StatCard label="Ações agendadas" value={scheduledActions} icon={CalendarClock} accent="emerald" />
+      </div>
+
       <FormacaoTabs />
       <FormacoesPanel
         canEdit={canEdit}
