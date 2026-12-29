@@ -9,27 +9,29 @@ import { WORK_MEDICINE_STATUS_LABELS, WORK_MEDICINE_RESULT_LABELS } from "@/lib/
 export type ReportResult = { columns: string[]; rows: (string | number)[][] };
 export type ReportFilters = { from: Date; to: Date; employeeIds?: string[] };
 
-export const REPORT_DEFINITIONS: { key: string; label: string; usesRange: boolean }[] = [
-  { key: "acessos", label: "Acessos e Perfis", usesRange: false },
-  { key: "utilizadores", label: "Utilizadores / Colaboradores", usesRange: false },
-  { key: "picagens", label: "Picagens", usesRange: true },
-  { key: "ferias", label: "Férias", usesRange: true },
-  { key: "ausencias", label: "Ausências", usesRange: true },
-  { key: "payroll", label: "Payroll", usesRange: true },
-  { key: "escalas", label: "Escalas", usesRange: true },
-  { key: "horas_realizadas", label: "Horas Realizadas", usesRange: true },
-  { key: "horas_esperadas", label: "Horas Esperadas (Escala)", usesRange: true },
-  { key: "saldo_horas", label: "Saldo de Horas (realizadas vs. esperadas)", usesRange: true },
-  { key: "acumulados", label: "Acumulados do Ano e Anteriores", usesRange: true },
-  { key: "contratos", label: "Contratos", usesRange: true },
-  { key: "avaliacoes", label: "Avaliações de Desempenho", usesRange: true },
-  { key: "picagens_correcoes", label: "Picagens — Correções Manuais", usesRange: true },
-  { key: "terminais", label: "Terminais de Picagem", usesRange: true },
-  { key: "escalas_publicacao", label: "Escalas — Publicação (Rascunho vs. Publicado)", usesRange: true },
-  { key: "noticias", label: "Notícias (Publicações)", usesRange: true },
-  { key: "bolsa_horas", label: "Bolsa de Horas — Movimentos", usesRange: true },
-  { key: "medicina_trabalho", label: "Medicina do Trabalho", usesRange: true },
-  { key: "formacao", label: "Formação — Horas Realizadas", usesRange: true },
+export type ReportCategory = "Pessoas" | "Tempo & Presença" | "Remuneração" | "Desempenho" | "Comunicação";
+
+export const REPORT_DEFINITIONS: { key: string; label: string; usesRange: boolean; category: ReportCategory }[] = [
+  { key: "acessos", label: "Acessos e Perfis", usesRange: false, category: "Pessoas" },
+  { key: "utilizadores", label: "Utilizadores / Colaboradores", usesRange: false, category: "Pessoas" },
+  { key: "contratos", label: "Contratos", usesRange: true, category: "Pessoas" },
+  { key: "escalas", label: "Escalas", usesRange: true, category: "Tempo & Presença" },
+  { key: "escalas_publicacao", label: "Escalas — Publicação (Rascunho vs. Publicado)", usesRange: true, category: "Tempo & Presença" },
+  { key: "horas_esperadas", label: "Horas Esperadas (Escala)", usesRange: true, category: "Tempo & Presença" },
+  { key: "horas_realizadas", label: "Horas Realizadas", usesRange: true, category: "Tempo & Presença" },
+  { key: "saldo_horas", label: "Saldo de Horas (realizadas vs. esperadas)", usesRange: true, category: "Tempo & Presença" },
+  { key: "picagens", label: "Picagens", usesRange: true, category: "Tempo & Presença" },
+  { key: "picagens_correcoes", label: "Picagens — Correções Manuais", usesRange: true, category: "Tempo & Presença" },
+  { key: "terminais", label: "Terminais de Picagem", usesRange: true, category: "Tempo & Presença" },
+  { key: "bolsa_horas", label: "Bolsa de Horas — Movimentos", usesRange: true, category: "Tempo & Presença" },
+  { key: "ausencias", label: "Ausências", usesRange: true, category: "Tempo & Presença" },
+  { key: "ferias", label: "Férias", usesRange: true, category: "Tempo & Presença" },
+  { key: "payroll", label: "Payroll", usesRange: true, category: "Remuneração" },
+  { key: "acumulados", label: "Acumulados do Ano e Anteriores", usesRange: true, category: "Remuneração" },
+  { key: "avaliacoes", label: "Avaliações de Desempenho", usesRange: true, category: "Desempenho" },
+  { key: "medicina_trabalho", label: "Medicina do Trabalho", usesRange: true, category: "Desempenho" },
+  { key: "formacao", label: "Formação — Horas Realizadas", usesRange: true, category: "Desempenho" },
+  { key: "noticias", label: "Notícias (Publicações)", usesRange: true, category: "Comunicação" },
 ];
 
 export async function generateReport(key: string, filters: ReportFilters): Promise<ReportResult> {

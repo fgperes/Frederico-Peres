@@ -5,6 +5,7 @@ import { employeeScopeWhere } from "@/lib/scope";
 import { generateReport, REPORT_DEFINITIONS } from "@/lib/reports";
 import { PageHeader, Card, EmptyState, LinkButton } from "@/components/ui";
 import { ReportFiltersForm } from "./report-filters-form";
+import { ReportShortcuts } from "./report-shortcuts";
 import { redirect } from "next/navigation";
 import { BarChart3, LayoutTemplate } from "lucide-react";
 
@@ -114,6 +115,18 @@ export default async function RelatoriosPage({
           }))}
           initialSelectedEmployees={Array.from(selectedEmployees)}
           exportHref={`/api/reports?${exportParams.toString()}`}
+        />
+      </Card>
+
+      <Card className="mb-6">
+        <ReportShortcuts
+          reportDefinitions={REPORT_DEFINITIONS}
+          selectedKey={reportKey}
+          hrefFor={(key) => {
+            const usp = new URLSearchParams(exportParams);
+            usp.set("report", key);
+            return `/relatorios?${usp.toString()}`;
+          }}
         />
       </Card>
 

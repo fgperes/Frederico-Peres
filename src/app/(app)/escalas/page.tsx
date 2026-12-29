@@ -32,6 +32,7 @@ import type { Prisma } from "@prisma/client";
 import { CalendarRange, ChevronLeft, ChevronRight } from "lucide-react";
 import { CollapsibleLegend } from "./collapsible-legend";
 import { PrintScheduleButton } from "./print-schedule-button";
+import { PeriodSummary } from "./period-summary";
 
 // Os filtros aceitam vários valores por campo — quando só há um valor
 // selecionado o Next.js entrega uma string simples (não um array de um
@@ -536,23 +537,28 @@ async function WeekView({
         </div>
       </div>
 
-      <ScheduleAlertsBanner alerts={alerts} />
-      <FullscreenSection>
-        <ScheduleGrid
-          employees={employees}
-          days={days}
-          shifts={shifts}
-          absences={absences}
-          holidayEntries={holidays.entries}
-          holidayDates={holidays.nationalDates}
-          shiftTemplates={shiftTemplates}
-          alertCells={alertCells}
-          coverage={coverage ?? undefined}
-          canEdit={canEdit}
-          workMedicine={workMedicine}
-        />
-      </FullscreenSection>
       <StatusLegend />
+      <ScheduleAlertsBanner alerts={alerts} />
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+        <div className="min-w-0 flex-1">
+          <FullscreenSection>
+            <ScheduleGrid
+              employees={employees}
+              days={days}
+              shifts={shifts}
+              absences={absences}
+              holidayEntries={holidays.entries}
+              holidayDates={holidays.nationalDates}
+              shiftTemplates={shiftTemplates}
+              alertCells={alertCells}
+              coverage={coverage ?? undefined}
+              canEdit={canEdit}
+              workMedicine={workMedicine}
+            />
+          </FullscreenSection>
+        </div>
+        <PeriodSummary shifts={shifts} />
+      </div>
     </>
   );
 }
@@ -649,23 +655,28 @@ async function MonthView({
         </div>
       </div>
 
-      <ScheduleAlertsBanner alerts={alerts} />
-      <FullscreenSection>
-        <ScheduleGrid
-          employees={employees}
-          days={days}
-          shifts={shifts}
-          absences={absences}
-          holidayEntries={holidays.entries}
-          holidayDates={holidays.nationalDates}
-          shiftTemplates={shiftTemplates}
-          alertCells={alertCells}
-          coverage={coverage ?? undefined}
-          canEdit={canEdit}
-          workMedicine={workMedicine}
-        />
-      </FullscreenSection>
       <StatusLegend />
+      <ScheduleAlertsBanner alerts={alerts} />
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+        <div className="min-w-0 flex-1">
+          <FullscreenSection>
+            <ScheduleGrid
+              employees={employees}
+              days={days}
+              shifts={shifts}
+              absences={absences}
+              holidayEntries={holidays.entries}
+              holidayDates={holidays.nationalDates}
+              shiftTemplates={shiftTemplates}
+              alertCells={alertCells}
+              coverage={coverage ?? undefined}
+              canEdit={canEdit}
+              workMedicine={workMedicine}
+            />
+          </FullscreenSection>
+        </div>
+        <PeriodSummary shifts={shifts} />
+      </div>
     </>
   );
 }
