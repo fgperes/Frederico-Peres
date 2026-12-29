@@ -5,7 +5,7 @@ import { PageHeader, Card, LinkButton } from "@/components/ui";
 import { EmployeeForm } from "../employee-form";
 import { createEmployee } from "../actions";
 import { redirect } from "next/navigation";
-import { UserPlus } from "lucide-react";
+import { UserPlus, Upload } from "lucide-react";
 
 export default async function NovoColaboradorPage() {
   const user = await requireUser();
@@ -27,7 +27,7 @@ export default async function NovoColaboradorPage() {
   const jobTitles = jobTitleRows.map((r) => r.jobTitle);
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="mx-auto max-w-6xl">
       <PageHeader
         icon={UserPlus}
         title="Novo colaborador"
@@ -38,17 +38,32 @@ export default async function NovoColaboradorPage() {
           </LinkButton>
         }
       />
-      <Card>
-        <EmployeeForm
-          action={createEmployee}
-          departments={departments}
-          teams={teams}
-          locations={locations}
-          managers={managers}
-          jobTitles={jobTitles}
-          canCreateUser={canManageEmployeeAccess(user.roles)}
-        />
-      </Card>
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_320px]">
+        <Card>
+          <EmployeeForm
+            action={createEmployee}
+            departments={departments}
+            teams={teams}
+            locations={locations}
+            managers={managers}
+            jobTitles={jobTitles}
+            canCreateUser={canManageEmployeeAccess(user.roles)}
+          />
+        </Card>
+
+        <Card>
+          <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-stone-900 dark:text-stone-100">
+            <Upload size={16} className="text-stone-500 dark:text-stone-400" />
+            Importar colaboradores
+          </h2>
+          <p className="mb-4 text-sm text-stone-500 dark:text-stone-400">
+            Carregue um Excel com uma linha por colaborador, em vez de preencher a ficha um a um.
+          </p>
+          <LinkButton href="/colaboradores/importar" variant="secondary">
+            Importar Excel
+          </LinkButton>
+        </Card>
+      </div>
     </div>
   );
 }

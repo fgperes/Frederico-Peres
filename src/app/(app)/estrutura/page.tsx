@@ -30,10 +30,13 @@ export default async function EstruturaPage() {
       orderBy: { name: "asc" },
     }),
     prisma.location.findMany({
-      include: { _count: { select: { employees: true } } },
+      include: { _count: { select: { employees: true } }, operatingHours: true },
       orderBy: { name: "asc" },
     }),
   ]);
+
+  const featuredLocation = locations[0];
+  const WEEKDAY_LABELS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
 
   return (
     <div>
@@ -210,6 +213,62 @@ export default async function EstruturaPage() {
           )}
         </Card>
       </div>
+
+      {featuredLocation && (
+        <Card className="mt-6">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-semibold text-stone-900 dark:text-stone-100">
+                Local: {featuredLocation.name} — horário de funcionamento
+              </h2>
+              <p className="text-xs text-stone-500 dark:text-stone-400">
+                {[featuredLocation.address, featuredLocation.postalCode, featuredLocation.municipality]
+                  .filter(Boolean)
+                  .join(" · ") || "Sem morada registada"}
+              </p>
+            </div>
+            <Link
+              href={`/estrutura/locais/${featuredLocation.id}`}
+              className="shrink-0 text-xs font-medium text-violet-700 hover:underline dark:text-violet-400"
+            >
+              Gerir horário
+            </Link>
+          </div>
+          {featuredLocation.operatingHours.filter((h) => !h.isHoliday).length === 0 ? (
+            <EmptyState message="Sem horário de funcionamento definido." />
+          ) : (
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-stone-100 text-left text-xs uppercase tracking-wide text-stone-500 dark:border-stone-800 dark:text-stone-400">
+                  <th className="pb-2 font-medium">Dia</th>
+                  <th className="pb-2 font-medium">Abertura</th>
+                  <th className="pb-2 font-medium">Fecho</th>
+                  <th className="pb-2 font-medium">Encerrado</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
+                {[0, 1, 2, 3, 4, 5, 6].map((dow) => {
+                  const row = featuredLocation.operatingHours.find((h) => !h.isHoliday && h.dayOfWeek === dow);
+                  return (
+                    <tr key={dow}>
+                      <td className="py-2 text-stone-700 dark:text-stone-300">{WEEKDAY_LABELS[dow]}</td>
+                      <td className="py-2 text-stone-700 dark:text-stone-300">
+                        {row && !row.isClosed ? (row.openTime ?? "—") : "—"}
+                      </td>
+                      <td className="py-2 text-stone-700 dark:text-stone-300">
+                        {row && !row.isClosed ? (row.closeTime ?? "—") : "—"}
+                      </td>
+                      <td className="py-2 text-stone-700 dark:text-stone-300">
+                        {row?.isClosed ? "Sim" : "—"}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </Card>
+      )}
     </div>
   );
 }

@@ -3,12 +3,24 @@ import { requireUser } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { employeeScopeWhere, hasOrgWideOrTeamScope } from "@/lib/scope";
 import { canWrite } from "@/lib/roles";
-import { PageHeader, StatCard, LinkButton } from "@/components/ui";
+import { PageHeader, StatCard, LinkButton, Card } from "@/components/ui";
 import { SaveBanner } from "@/components/save-banner";
 import { EmployeesTable } from "./employees-table";
 import { DepartmentFilterSelect } from "./department-filter-select";
 import type { Prisma } from "@prisma/client";
 import { Users, UserCheck, UserPlus, ShieldOff } from "lucide-react";
+
+function pageHref(
+  params: { q?: string; departmentId?: string; status?: string },
+  page: number
+): string {
+  const usp = new URLSearchParams();
+  if (params.q) usp.set("q", params.q);
+  if (params.departmentId) usp.set("departmentId", params.departmentId);
+  if (params.status) usp.set("status", params.status);
+  usp.set("page", String(page));
+  return usp.toString();
+}
 
 const STATUS_OPTIONS = [
   { value: "", label: "Todos" },
@@ -19,10 +31,12 @@ const STATUS_OPTIONS = [
 export default async function ColaboradoresPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; departmentId?: string; status?: string; saved?: string }>;
+  searchParams: Promise<{ q?: string; departmentId?: string; status?: string; saved?: string; page?: string }>;
 }) {
   const user = await requireUser();
   const params = await searchParams;
+  const PAGE_SIZE = 25;
+  const page = Math.max(1, Number(params.page) || 1);
   const scope = await employeeScopeWhere(user);
   const canEdit = canWrite(user.roles, "recursos");
   const showStats = hasOrgWideOrTeamScope(user.roles);
@@ -48,7 +62,7 @@ export default async function ColaboradoresPage({
   const now = new Date();
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
 
-  const [employees, departments, totalCount, activeCount, noAccessCount, newThisMonthCount] =
+  const [employees, filteredCount, departments, totalCount, activeCount, noAccessCount, newThisMonthCount] =
     await Promise.all([
       prisma.employee.findMany({
         where,
@@ -59,8 +73,10 @@ export default async function ColaboradoresPage({
           user: { select: { avatarKey: true, avatarImage: true } },
         },
         orderBy: [{ status: "asc" }, { lastName: "asc" }],
-        take: 200,
+        skip: (page - 1) * PAGE_SIZE,
+        take: PAGE_SIZE,
       }),
+      prisma.employee.count({ where }),
       prisma.department.findMany({ orderBy: { name: "asc" } }),
       showStats ? prisma.employee.count({ where: scope }) : Promise.resolve(0),
       showStats ? prisma.employee.count({ where: { AND: [scope, { status: "ACTIVE" }] } }) : Promise.resolve(0),
@@ -69,6 +85,7 @@ export default async function ColaboradoresPage({
         ? prisma.employee.count({ where: { AND: [scope, { hireDate: { gte: monthStart } }] } })
         : Promise.resolve(0),
     ]);
+  const totalPages = Math.max(1, Math.ceil(filteredCount / PAGE_SIZE));
 
   return (
     <div>
@@ -109,6 +126,7 @@ export default async function ColaboradoresPage({
         </div>
       )}
 
+      <Card>
       <form className="mb-6 flex flex-wrap items-center gap-2.5" method="get">
         <input
           type="text"
@@ -160,6 +178,33 @@ export default async function ColaboradoresPage({
       </form>
 
       <EmployeesTable employees={employees} departments={departments} canEdit={canEdit} />
+
+      {totalPages > 1 && (
+        <div className="mt-4 flex items-center justify-between text-sm text-stone-500 dark:text-stone-400">
+          <span>
+            Página {page} de {totalPages} · {filteredCount} colaborador(es)
+          </span>
+          <div className="flex gap-2">
+            {page > 1 && (
+              <Link
+                href={`/colaboradores?${pageHref(params, page - 1)}`}
+                className="rounded-md border border-stone-300 px-3 py-1.5 font-medium text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800"
+              >
+                Anterior
+              </Link>
+            )}
+            {page < totalPages && (
+              <Link
+                href={`/colaboradores?${pageHref(params, page + 1)}`}
+                className="rounded-md border border-stone-300 px-3 py-1.5 font-medium text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800"
+              >
+                Seguinte
+              </Link>
+            )}
+          </div>
+        </div>
+      )}
+      </Card>
     </div>
   );
 }
