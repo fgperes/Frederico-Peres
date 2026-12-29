@@ -3,9 +3,10 @@ import { prisma } from "@/lib/prisma";
 import { canWrite } from "@/lib/roles";
 import { PageHeader, Card, EmptyState, Badge } from "@/components/ui";
 import { HorariosTabs } from "../tabs";
-import { CreateCycleForm } from "./create-cycle-form";
 import { UseTemplateForm } from "./use-template-form";
 import { DeleteCycleButton } from "./delete-cycle-button";
+import { NewCycleButton } from "./new-cycle-button";
+import { WeeksGrid } from "./weeks-grid";
 import Link from "next/link";
 import { RefreshCw } from "lucide-react";
 
@@ -25,17 +26,27 @@ export default async function CiclosPage() {
     }),
   ]);
 
+  const featuredCycle = cycles[0]
+    ? await prisma.scheduleCycle.findUnique({
+        where: { id: cycles[0].id },
+        include: { pattern: true },
+      })
+    : null;
+  const shiftTemplates = featuredCycle
+    ? await prisma.shiftTemplate.findMany({ orderBy: { name: "asc" } })
+    : [];
+
   return (
     <div>
       <PageHeader
         icon={RefreshCw}
         title="Módulo de Horários"
-        description="Padrões de escala que se repetem ciclicamente (ex.: rotativos de 2, 3 ou 4 semanas)."
+        description="Ciclos de horário, previsão de necessidades e modelos de turno."
+        action={canEdit && <NewCycleButton />}
       />
       <HorariosTabs />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
+      <div className="space-y-6">
           <Card className="p-0">
             {cycles.length === 0 ? (
               <div className="p-6">
@@ -77,6 +88,26 @@ export default async function CiclosPage() {
             )}
           </Card>
 
+          {featuredCycle && (
+            <Card className="overflow-x-auto">
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="text-sm font-semibold text-stone-900 dark:text-stone-100">
+                  Ciclo «{featuredCycle.name}» — semanas
+                </h2>
+                <Link href={`/horarios/ciclos/${featuredCycle.id}`} className="text-xs font-medium text-violet-700 hover:underline">
+                  Abrir ciclo →
+                </Link>
+              </div>
+              <WeeksGrid
+                cycleId={featuredCycle.id}
+                weeksCount={featuredCycle.weeks}
+                pattern={featuredCycle.pattern}
+                templates={shiftTemplates}
+                canEdit={canEdit}
+              />
+            </Card>
+          )}
+
           <Card>
             <div className="mb-3 flex items-center gap-2">
               <h2 className="text-sm font-semibold text-stone-900 dark:text-stone-100">Modelos Pré-Definidos</h2>
@@ -107,14 +138,6 @@ export default async function CiclosPage() {
               </ul>
             )}
           </Card>
-        </div>
-
-        {canEdit && (
-          <Card>
-            <h2 className="mb-3 text-sm font-semibold text-stone-900 dark:text-stone-100">Novo Ciclo</h2>
-            <CreateCycleForm />
-          </Card>
-        )}
       </div>
     </div>
   );
