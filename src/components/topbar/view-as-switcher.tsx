@@ -51,7 +51,7 @@ export function ViewAsSwitcher({
         disabled={pending}
         defaultValue=""
         onChange={(e) => handleChange(e.target.value)}
-        className="rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-sm text-stone-600 disabled:opacity-60 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300"
+        className="w-[136px] truncate rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-sm text-stone-600 disabled:opacity-60 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300"
       >
         <option value="">Ver como...</option>
         {previewableRoles.map((role) => (

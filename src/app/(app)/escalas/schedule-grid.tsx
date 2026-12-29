@@ -2,7 +2,7 @@
 
 import { useState, useTransition, type DragEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Stethoscope } from "lucide-react";
+import { Stethoscope } from "lucide-react";
 import { isoDate } from "@/lib/dates";
 import { shiftDurationHours } from "@/lib/schedule";
 import { EmptyState } from "@/components/ui";
@@ -371,11 +371,10 @@ export function ScheduleGrid({
                               <button
                                 type="button"
                                 onClick={() => setModalState({ mode: "create", employeeId: e.id, employeeName, dateIso })}
-                                className="group mx-auto flex h-7 max-w-[110px] w-full items-center justify-center gap-1 rounded-lg border border-stone-200 bg-white text-xs font-medium text-stone-400 hover:border-violet-300 hover:text-violet-500 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-500 dark:hover:border-violet-500/40 dark:hover:text-violet-400"
+                                className="mx-auto flex h-7 max-w-[110px] w-full items-center justify-center rounded-lg border border-stone-200 bg-white text-xs font-medium text-stone-400 hover:border-violet-300 hover:text-violet-500 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-500 dark:hover:border-violet-500/40 dark:hover:text-violet-400"
                                 title="Folga — clique para criar turno"
                               >
-                                <Plus size={12} className="opacity-0 transition-opacity group-hover:opacity-100" />
-                                <span>Folga</span>
+                                Folga
                               </button>
                             ) : (
                               <div className="mx-auto flex h-7 max-w-[110px] items-center justify-center rounded-lg border border-stone-200 bg-white text-xs font-medium text-stone-400 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-500">

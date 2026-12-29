@@ -12,7 +12,7 @@ import {
   addWeeksIso,
   addMonthsIso,
 } from "@/lib/dates";
-import { PageHeader, Badge } from "@/components/ui";
+import { PageHeader } from "@/components/ui";
 import { SendScheduleButton } from "./send-schedule-button";
 import { GenerateToolbar } from "./generate-toolbar";
 import { ScheduleGrid } from "./schedule-grid";
@@ -216,52 +216,36 @@ function PeriodNav({
   prevHref,
   nextHref,
   todayHref,
-  label,
 }: {
   prevHref: string;
   nextHref: string;
   todayHref: string;
-  label: string;
 }) {
   return (
     <div className="flex items-center gap-1">
       <Link
         href={prevHref}
         prefetch={false}
-        className="flex h-8 w-8 items-center justify-center rounded-full border border-stone-300 text-stone-600 hover:bg-white dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800"
+        className="flex h-7 w-7 items-center justify-center rounded-full border border-stone-300 text-stone-600 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800"
       >
-        <ChevronLeft size={15} />
+        <ChevronLeft size={14} />
       </Link>
       <Link
         href={todayHref}
         prefetch={false}
-        className="rounded-full border border-stone-300 px-2.5 py-1 text-xs font-medium text-stone-600 hover:bg-white dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800"
+        className="rounded-full border border-stone-300 px-2 py-1 text-xs font-medium text-stone-600 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800"
       >
         Hoje
       </Link>
-      <span className="min-w-[180px] px-2 text-center text-sm font-semibold capitalize text-stone-800 dark:text-stone-200">
-        {label}
-      </span>
       <Link
         href={nextHref}
         prefetch={false}
-        className="flex h-8 w-8 items-center justify-center rounded-full border border-stone-300 text-stone-600 hover:bg-white dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800"
+        className="flex h-7 w-7 items-center justify-center rounded-full border border-stone-300 text-stone-600 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800"
       >
-        <ChevronRight size={15} />
+        <ChevronRight size={14} />
       </Link>
     </div>
   );
-}
-
-// Resumo do estado dos turnos visíveis no período — espelha o badge do
-// módulo de referência (rascunho/publicado) junto à navegação de período.
-function PeriodStatusBadge({ shifts }: { shifts: { status: string }[] }) {
-  if (shifts.length === 0) return null;
-  const hasDraft = shifts.some((s) => s.status === "DRAFT");
-  const hasPublished = shifts.some((s) => s.status === "PUBLISHED");
-  if (hasDraft) return <Badge color="amber">rascunho</Badge>;
-  if (hasPublished) return <Badge color="green">publicado</Badge>;
-  return null;
 }
 
 function LegendSwatch({ bg, text, border, dashed, label }: { bg: string; text: string; border?: string; dashed?: boolean; label: string }) {
@@ -564,15 +548,11 @@ async function loadWeekView({
   );
 
   const periodControls = (
-    <>
-      <PeriodNav
-        prevHref={`/escalas?view=week&week=${prevWeek}&${filterQuery}`}
-        nextHref={`/escalas?view=week&week=${nextWeek}&${filterQuery}`}
-        todayHref={`/escalas?view=week&${filterQuery}`}
-        label={`Semana de ${weekLabel}`}
-      />
-      <PeriodStatusBadge shifts={shifts} />
-    </>
+    <PeriodNav
+      prevHref={`/escalas?view=week&week=${prevWeek}&${filterQuery}`}
+      nextHref={`/escalas?view=week&week=${nextWeek}&${filterQuery}`}
+      todayHref={`/escalas?view=week&${filterQuery}`}
+    />
   );
 
   const sendButton = canEdit ? <SendScheduleButton employeeIds={employeeIds} weekLabel={weekLabel} /> : null;
@@ -699,10 +679,8 @@ async function loadMonthView({
         prevHref={`/escalas?view=month&month=${prevMonth}&${filterQuery}`}
         nextHref={`/escalas?view=month&month=${nextMonth}&${filterQuery}`}
         todayHref={`/escalas?view=month&${filterQuery}`}
-        label={monthLabel}
       />
       <MonthYearPicker year={monthStart.getFullYear()} month={monthStart.getMonth()} filterQuery={filterQuery} />
-      <PeriodStatusBadge shifts={shifts} />
     </>
   );
 

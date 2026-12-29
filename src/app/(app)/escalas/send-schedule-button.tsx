@@ -24,10 +24,11 @@ export function SendScheduleButton({
       <button
         type="submit"
         disabled={pending || employeeIds.length === 0}
-        className="flex items-center gap-1.5 rounded-lg bg-violet-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-violet-700 disabled:opacity-60"
+        title="Enviar aos colaboradores"
+        className="flex items-center gap-1.5 rounded-lg border border-stone-300 px-3 py-1.5 text-sm font-medium text-stone-700 hover:bg-stone-50 disabled:opacity-60 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800"
       >
-        <Send size={15} />
-        {pending ? "A enviar..." : "Enviar aos colaboradores"}
+        <Send size={14} />
+        {pending ? "A enviar..." : "Enviar"}
       </button>
       {state.error && <p className="text-sm text-rose-700">{state.error}</p>}
       {state.result && (

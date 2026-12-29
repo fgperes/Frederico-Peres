@@ -134,7 +134,7 @@ export function SchedulePdfButton({
   return (
     <Button onClick={handleDownload} variant="secondary">
       <FileDown size={15} />
-      Descarregar PDF (afixar)
+      Exportar PDF
     </Button>
   );
 }
