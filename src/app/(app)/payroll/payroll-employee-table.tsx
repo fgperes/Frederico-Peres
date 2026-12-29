@@ -36,9 +36,20 @@ export function PayrollEmployeeTable({
 
   const allSelected = employees.length > 0 && selected.size === employees.length;
   const anyAlreadyGenerated = employees.some((e) => selected.has(e.id) && e.hasPayslip);
+  const missingIds = employees.filter((e) => !e.hasPayslip).map((e) => e.id);
 
   function toggleAll(checked: boolean) {
     setSelected(checked ? new Set(employees.map((e) => e.id)) : new Set());
+  }
+
+  function selectMissingAndGenerate() {
+    if (missingIds.length === 0) return;
+    setResult(null);
+    startTransition(async () => {
+      const res = await generatePayslipsBulkAction(missingIds, year, month);
+      setSelected(new Set());
+      setResult({ created: res.created ?? 0, failed: res.failed });
+    });
   }
 
   function toggleOne(id: string, checked: boolean) {
@@ -80,14 +91,26 @@ export function PayrollEmployeeTable({
             />
             Selecionar todos ({selected.size} selecionado{selected.size === 1 ? "" : "s"})
           </label>
-          <button
-            type="button"
-            onClick={handleGenerate}
-            disabled={selected.size === 0 || pending}
-            className="rounded-md bg-violet-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-violet-700 disabled:opacity-50"
-          >
-            {pending ? "A gerar..." : `Gerar recibos selecionados (${selected.size})`}
-          </button>
+          <div className="flex items-center gap-2">
+            {missingIds.length > 0 && (
+              <button
+                type="button"
+                onClick={selectMissingAndGenerate}
+                disabled={pending}
+                className="rounded-md border border-violet-300 px-3 py-1.5 text-xs font-medium text-violet-700 hover:bg-violet-50 disabled:opacity-50 dark:border-violet-700 dark:text-violet-400 dark:hover:bg-violet-500/10"
+              >
+                {pending ? "A gerar..." : `Gerar os ${missingIds.length} recibos em falta`}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleGenerate}
+              disabled={selected.size === 0 || pending}
+              className="rounded-md bg-violet-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-violet-700 disabled:opacity-50"
+            >
+              {pending ? "A gerar..." : `Gerar recibos selecionados (${selected.size})`}
+            </button>
+          </div>
         </div>
       )}
       {result && (

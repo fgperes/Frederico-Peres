@@ -2,7 +2,7 @@ import { requireUser } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { accessFor, canWrite } from "@/lib/roles";
 import { employeeScopeWhere } from "@/lib/scope";
-import { PageHeader, Card, StatCard, LinkButton, EmptyState } from "@/components/ui";
+import { PageHeader, Card, StatCard, EmptyState } from "@/components/ui";
 import { Banknote, Sliders, LayoutTemplate, ListPlus, Users, FileCheck2, Clock3, FileSpreadsheet, Download } from "lucide-react";
 import { redirect } from "next/navigation";
 import Link from "next/link";
@@ -76,23 +76,12 @@ export default async function PayrollPage({
         description="Processamento salarial mensal — com base no horário, picagens e dados contratuais."
         action={
           canEdit ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <LinkButton href="/payroll/rubricas" variant="secondary">
-                <ListPlus size={14} /> Rubricas
-              </LinkButton>
-              <LinkButton href="/payroll/layout" variant="secondary">
-                <LayoutTemplate size={14} /> Layout do Recibo
-              </LinkButton>
-              <LinkButton href="/payroll/pressupostos" variant="secondary">
-                <Sliders size={14} /> Pressupostos
-              </LinkButton>
-              <a
-                href="/api/templates/payroll-rubricas"
-                className="flex items-center gap-1.5 rounded-lg border border-stone-300 px-3 py-1.5 text-sm font-medium text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800"
-              >
-                <Download size={14} /> Descarregar modelos
-              </a>
-            </div>
+            <a
+              href="/api/templates/payroll-rubricas"
+              className="flex items-center gap-1.5 rounded-lg border border-stone-300 px-3 py-1.5 text-sm font-medium text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800"
+            >
+              <Download size={14} /> Descarregar modelos
+            </a>
           ) : undefined
         }
       />
@@ -108,6 +97,56 @@ export default async function PayrollPage({
           accent="sky"
         />
       </div>
+
+      <Card className="mb-6">
+        <div className="mb-2 flex items-center justify-between text-sm">
+          <span className="font-medium text-stone-900 dark:text-stone-100">Recibos gerados este mês</span>
+          <span className="text-stone-500 dark:text-stone-400">
+            {generatedCount} de {employees.length}
+          </span>
+        </div>
+        <div className="h-2 w-full overflow-hidden rounded-full bg-stone-100 dark:bg-stone-800">
+          <div
+            className="h-full rounded-full bg-violet-600"
+            style={{ width: `${employees.length === 0 ? 0 : Math.round((generatedCount / employees.length) * 100)}%` }}
+          />
+        </div>
+      </Card>
+
+      {canEdit && (
+        <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <Link
+            href="/payroll/rubricas"
+            className="flex items-center gap-3 rounded-2xl border border-stone-200 bg-white p-4 shadow-[0_1px_3px_rgba(28,25,23,0.06)] transition-all hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-md dark:border-stone-800 dark:bg-stone-900 dark:shadow-none dark:hover:border-violet-700"
+          >
+            <ListPlus size={18} className="text-stone-500 dark:text-stone-400" />
+            <div>
+              <p className="text-sm font-medium text-stone-900 dark:text-stone-100">Rubricas</p>
+              <p className="text-xs text-stone-500 dark:text-stone-400">Vencimentos e descontos</p>
+            </div>
+          </Link>
+          <Link
+            href="/payroll/layout"
+            className="flex items-center gap-3 rounded-2xl border border-stone-200 bg-white p-4 shadow-[0_1px_3px_rgba(28,25,23,0.06)] transition-all hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-md dark:border-stone-800 dark:bg-stone-900 dark:shadow-none dark:hover:border-violet-700"
+          >
+            <LayoutTemplate size={18} className="text-stone-500 dark:text-stone-400" />
+            <div>
+              <p className="text-sm font-medium text-stone-900 dark:text-stone-100">Layout do Recibo</p>
+              <p className="text-xs text-stone-500 dark:text-stone-400">Aspeto do PDF gerado</p>
+            </div>
+          </Link>
+          <Link
+            href="/payroll/pressupostos"
+            className="flex items-center gap-3 rounded-2xl border border-stone-200 bg-white p-4 shadow-[0_1px_3px_rgba(28,25,23,0.06)] transition-all hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-md dark:border-stone-800 dark:bg-stone-900 dark:shadow-none dark:hover:border-violet-700"
+          >
+            <Sliders size={18} className="text-stone-500 dark:text-stone-400" />
+            <div>
+              <p className="text-sm font-medium text-stone-900 dark:text-stone-100">Pressupostos</p>
+              <p className="text-xs text-stone-500 dark:text-stone-400">Taxas e parâmetros de cálculo</p>
+            </div>
+          </Link>
+        </div>
+      )}
 
       <Card className="mb-6">
         <form method="get" className="flex flex-wrap items-end gap-3">
