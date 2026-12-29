@@ -4,8 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const TABS = [
-  { href: "/medicina-trabalho/entidades", label: "Entidades para MT" },
   { href: "/medicina-trabalho/agendamento", label: "Agendamento" },
+  { href: "/medicina-trabalho/entidades", label: "Entidades para MT" },
 ];
 
 export function MedicinaTrabalhoTabs() {

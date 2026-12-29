@@ -11,5 +11,7 @@ export default async function MedicinaTrabalhoPage() {
     return <EmptyState message="Não existe uma ficha de colaborador associada à sua conta." />;
   }
 
-  redirect("/medicina-trabalho/entidades");
+  // O design abre por omissão no "Agendamento" (exames, não a lista de
+  // entidades parceiras) — tal como MedicinaTrabalho2.dc.html.
+  redirect("/medicina-trabalho/agendamento");
 }
