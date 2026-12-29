@@ -166,6 +166,7 @@ async function FeriasCalendar({
 
   return (
     <div className="space-y-6">
+      <VacationHeadcountCard headcount={headcount} />
       <div className="rounded-lg border border-stone-200 bg-white p-6 dark:border-stone-800 dark:bg-stone-900">
         <CalendarPanel
           year={year}
@@ -179,7 +180,6 @@ async function FeriasCalendar({
           planned={balance.plannedDays}
         />
       </div>
-      <VacationHeadcountCard title={`Resumo de férias — ${year}`} headcount={headcount} />
       <VacationHistoryTable employeeId={employeeId} rows={history} canManage={canManage} />
     </div>
   );

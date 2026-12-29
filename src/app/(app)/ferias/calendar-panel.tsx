@@ -32,7 +32,7 @@ export function CalendarPanel({
   headcount: VacationHeadcount;
   planned: number;
 }) {
-  const [view, setView] = useState<ViewMode>("month");
+  const [view, setView] = useState<ViewMode>("year");
   const [monthIndex, setMonthIndex] = useState(
     new Date().getFullYear() === year ? new Date().getMonth() : 0
   );
