@@ -1,7 +1,7 @@
 import { requireUser } from "@/lib/session";
 import { canWrite, canManageEmployeeAccess } from "@/lib/roles";
 import { prisma } from "@/lib/prisma";
-import { PageHeader, Card } from "@/components/ui";
+import { PageHeader, Card, LinkButton } from "@/components/ui";
 import { EmployeeForm } from "../employee-form";
 import { createEmployee } from "../actions";
 import { redirect } from "next/navigation";
@@ -27,11 +27,16 @@ export default async function NovoColaboradorPage() {
   const jobTitles = jobTitleRows.map((r) => r.jobTitle);
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-4xl">
       <PageHeader
         icon={UserPlus}
-        title="Novo Colaborador"
-        description="Criar uma nova ficha de colaborador."
+        title="Novo colaborador"
+        description="Preencha a ficha por secções, ou importe vários de uma vez."
+        action={
+          <LinkButton href="/colaboradores" variant="secondary">
+            Cancelar
+          </LinkButton>
+        }
       />
       <Card>
         <EmployeeForm

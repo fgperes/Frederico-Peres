@@ -3,9 +3,10 @@ import { requireUser } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { employeeScopeWhere, hasOrgWideOrTeamScope } from "@/lib/scope";
 import { canWrite } from "@/lib/roles";
-import { PageHeader, Card, StatCard, LinkButton } from "@/components/ui";
+import { PageHeader, StatCard, LinkButton } from "@/components/ui";
 import { SaveBanner } from "@/components/save-banner";
 import { EmployeesTable } from "./employees-table";
+import { DepartmentFilterSelect } from "./department-filter-select";
 import type { Prisma } from "@prisma/client";
 import { Users, UserCheck, UserPlus, ShieldOff } from "lucide-react";
 
@@ -74,7 +75,7 @@ export default async function ColaboradoresPage({
       <PageHeader
         icon={Users}
         title="Colaboradores"
-        description="Ficha central de colaboradores e estrutura organizacional."
+        description="Fichas, contratos e acessos de todos os colaboradores no seu âmbito."
         action={
           canEdit ? (
             <div className="flex flex-wrap gap-2">
@@ -82,7 +83,7 @@ export default async function ColaboradoresPage({
                 Importar Excel
               </LinkButton>
               <LinkButton href="/colaboradores/novo">
-                + Novo Colaborador
+                + Novo colaborador
               </LinkButton>
             </div>
           ) : undefined
@@ -108,71 +109,55 @@ export default async function ColaboradoresPage({
         </div>
       )}
 
-      <Card className="mb-6">
-        <form className="flex flex-wrap items-end gap-3" method="get">
-          <div>
-            <label className="mb-1 block text-xs font-medium text-stone-600 dark:text-stone-400">
-              Pesquisar
-            </label>
-            <input
-              type="text"
-              name="q"
-              defaultValue={params.q}
-              placeholder="Nome, email, função..."
-              className="w-56 rounded-md border border-stone-300 px-3 py-1.5 text-sm dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-stone-600 dark:text-stone-400">
-              Departamento
-            </label>
-            <select
-              name="departmentId"
-              defaultValue={params.departmentId ?? ""}
-              className="rounded-md border border-stone-300 px-3 py-1.5 text-sm dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100"
-            >
-              <option value="">Todos</option>
-              {departments.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <button
-            type="submit"
-            className="rounded-md bg-stone-800 px-3 py-1.5 text-sm font-medium text-white hover:bg-stone-900 dark:bg-violet-600 dark:hover:bg-violet-700"
-          >
-            Filtrar
-          </button>
-        </form>
+      <form className="mb-6 flex flex-wrap items-center gap-2.5" method="get">
+        <input
+          type="text"
+          name="q"
+          defaultValue={params.q}
+          placeholder="Nome, email, função..."
+          className="w-64 rounded-md border border-stone-300 px-3 py-1.5 text-sm dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100"
+        />
 
-        <div className="mt-3 flex items-center gap-1.5">
-          <span className="text-xs font-medium text-stone-600 dark:text-stone-400">Estado</span>
-          <div className="flex rounded-full border border-stone-200 p-0.5 dark:border-stone-700">
-            {STATUS_OPTIONS.map((opt) => {
+        <div className="flex rounded-full border border-stone-200 p-0.5 dark:border-stone-700">
+          {STATUS_OPTIONS.map((opt) => {
+            const usp = new URLSearchParams();
+            if (params.q) usp.set("q", params.q);
+            if (params.departmentId) usp.set("departmentId", params.departmentId);
+            if (opt.value) usp.set("status", opt.value);
+            const active = (params.status ?? "") === opt.value;
+            return (
+              <Link
+                key={opt.value}
+                href={`/colaboradores?${usp.toString()}`}
+                className={`rounded-full px-3 py-1 text-xs font-medium ${
+                  active
+                    ? "bg-stone-800 text-white dark:bg-violet-600"
+                    : "text-stone-600 hover:bg-stone-100 dark:text-stone-400 dark:hover:bg-stone-800"
+                }`}
+              >
+                {opt.label}
+              </Link>
+            );
+          })}
+        </div>
+
+        {params.departmentId && (
+          <Link
+            href={(() => {
               const usp = new URLSearchParams();
               if (params.q) usp.set("q", params.q);
-              if (params.departmentId) usp.set("departmentId", params.departmentId);
-              if (opt.value) usp.set("status", opt.value);
-              const active = (params.status ?? "") === opt.value;
-              return (
-                <Link
-                  key={opt.value}
-                  href={`/colaboradores?${usp.toString()}`}
-                  className={`rounded-full px-3 py-1 text-xs font-medium ${
-                    active
-                      ? "bg-stone-800 text-white dark:bg-violet-600"
-                      : "text-stone-600 hover:bg-stone-100 dark:text-stone-400 dark:hover:bg-stone-800"
-                  }`}
-                >
-                  {opt.label}
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-      </Card>
+              if (params.status) usp.set("status", params.status);
+              return `/colaboradores?${usp.toString()}`;
+            })()}
+            className="flex items-center gap-1 rounded-full border border-violet-200 bg-violet-50 px-3 py-1 text-xs font-medium text-violet-700 hover:bg-violet-100 dark:border-violet-500/30 dark:bg-violet-500/10 dark:text-violet-300"
+          >
+            {departments.find((d) => d.id === params.departmentId)?.name ?? "Departamento"}
+            <span aria-hidden>×</span>
+          </Link>
+        )}
+
+        <DepartmentFilterSelect departments={departments} defaultValue={params.departmentId ?? ""} />
+      </form>
 
       <EmployeesTable employees={employees} departments={departments} canEdit={canEdit} />
     </div>
