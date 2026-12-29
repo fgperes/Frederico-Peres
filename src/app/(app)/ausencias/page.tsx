@@ -12,6 +12,7 @@ import { DecideAbsenceActions } from "./decide-absence-actions";
 import { isoDate } from "@/lib/dates";
 import type { AbsenceDayMark } from "./absence-calendar";
 import type { AbsenceSummary } from "./absence-request-modal";
+import { TeamCalendarGrid } from "./team-calendar-grid";
 import { redirect } from "next/navigation";
 
 const STATUS_COLOR: Record<string, "green" | "red" | "amber" | "slate"> = {
@@ -134,6 +135,8 @@ export default async function AusenciasPage({
   let pendingApprovals: AbsenceWithEmployeeAndType[] = [];
   let teamCalendar: AbsenceWithEmployeeAndType[] = [];
   let reportByType: { name: string; days: number; count: number }[] = [];
+  const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+  const monthEnd = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0);
 
   if (canManage) {
     const scopedEmployees = await prisma.employee.findMany({ where: scope });
@@ -144,9 +147,6 @@ export default async function AusenciasPage({
       include: { employee: true, absenceType: true },
       orderBy: { startDate: "asc" },
     });
-
-    const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
-    const monthEnd = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0);
 
     teamCalendar = await prisma.absence.findMany({
       where: {
@@ -303,61 +303,53 @@ export default async function AusenciasPage({
           )}
 
           {canManage && (
-            <>
-              <Card>
-                <h2 className="mb-3 text-sm font-semibold text-stone-900 dark:text-stone-100">Calendário de Equipa (mês atual)</h2>
-                {teamCalendar.length === 0 ? (
-                  <EmptyState message="Sem ausências este mês." />
-                ) : (
-                  <ul className="divide-y divide-stone-100 text-sm dark:divide-stone-800">
-                    {teamCalendar.map((a) => (
-                      <li key={a.id} className="flex items-center justify-between py-2">
-                        <span>
-                          {a.employee.firstName} {a.employee.lastName} — {a.absenceType.name}
-                        </span>
-                        <span className="text-xs text-stone-500 dark:text-stone-400">
-                          {a.startDate.toLocaleDateString("pt-PT")} — {a.endDate.toLocaleDateString("pt-PT")}
-                        </span>
-                        <Badge color={STATUS_COLOR[a.status]}>{a.status}</Badge>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </Card>
-
-              <Card>
-                <h2 className="mb-3 text-sm font-semibold text-stone-900 dark:text-stone-100">Relatório de Absentismo ({year})</h2>
-                {reportByType.length === 0 ? (
-                  <EmptyState message="Sem dados." />
-                ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full min-w-[360px] text-left text-sm">
-                      <thead className="border-b border-stone-200 bg-stone-50/60 text-xs uppercase tracking-wide text-stone-500 dark:text-stone-400 dark:border-stone-800">
-                        <tr>
-                          <th className="py-2">Tipo</th>
-                          <th className="py-2">Pedidos</th>
-                          <th className="py-2">Dias totais</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
-                        {reportByType.map((r) => (
-                          <tr key={r.name}>
-                            <td className="py-2">{r.name}</td>
-                            <td className="py-2">{r.count}</td>
-                            <td className="py-2">{r.days}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </Card>
-            </>
+            <Card>
+              <h2 className="mb-3 text-sm font-semibold text-stone-900 dark:text-stone-100">Calendário de Equipa (mês atual)</h2>
+              <TeamCalendarGrid
+                rows={teamCalendar.map((a) => ({
+                  employeeId: a.employeeId,
+                  employeeName: `${a.employee.firstName} ${a.employee.lastName}`,
+                  status: a.status,
+                  startDate: a.startDate,
+                  endDate: a.endDate,
+                }))}
+                monthStart={monthStart}
+                monthEnd={monthEnd}
+              />
+            </Card>
           )}
         </div>
 
         {targetEmployeeId && (
           <div className="space-y-6 lg:col-span-1">
+            {canManage && (
+              <Card>
+                <h2 className="mb-3 text-sm font-semibold text-stone-900 dark:text-stone-100">Resumo por tipo ({year})</h2>
+                {reportByType.length === 0 ? (
+                  <EmptyState message="Sem dados." />
+                ) : (
+                  <table className="w-full text-left text-sm">
+                    <thead className="border-b border-stone-200 text-xs uppercase tracking-wide text-stone-500 dark:text-stone-400 dark:border-stone-800">
+                      <tr>
+                        <th className="py-2">Tipo</th>
+                        <th className="py-2">Pedidos</th>
+                        <th className="py-2">Dias totais</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
+                      {reportByType.map((r) => (
+                        <tr key={r.name}>
+                          <td className="py-2">{r.name}</td>
+                          <td className="py-2">{r.count}</td>
+                          <td className="py-2">{r.days}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </Card>
+            )}
+
             <Card>
               <h2 className="mb-3 text-sm font-semibold text-stone-900 dark:text-stone-100">
                 {isSelf ? "Meus Pedidos" : `Pedidos de ${employeeName}`}
