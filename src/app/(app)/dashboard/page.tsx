@@ -22,7 +22,6 @@ import {
   Users,
   PalmtreeIcon,
   FileSignature,
-  Fingerprint,
   Activity,
   CalendarClock,
   AlertTriangle,
@@ -55,9 +54,15 @@ export default async function DashboardPage() {
     getTodaysAnniversaries(),
     getModuleSubscription(),
     isManagement ? loadManagementDashboardData(user) : Promise.resolve(null),
-    isManagement ? Promise.resolve(null) : loadColaboradorDashboardData(user),
+    // "O meu dia" aparece no design mesmo nos painéis de gestão (quem gere
+    // também é colaborador) — por isso carrega-se sempre que há ficha.
+    loadColaboradorDashboardData(user),
   ]);
   const alreadyCommentedKeys = await getMyAlreadyCommentedKeys(user.id, todaysAnniversaries);
+
+  const now = new Date();
+  const greeting = now.getHours() < 12 ? "Bom dia" : now.getHours() < 20 ? "Boa tarde" : "Boa noite";
+  const dateLabel = now.toLocaleDateString("pt-PT", { weekday: "long", day: "numeric", month: "long" });
 
   return (
     <div>
@@ -70,8 +75,13 @@ export default async function DashboardPage() {
             size={40}
           />
         }
-        title={`Bem-vindo, ${user.name?.split(" ")[0]}`}
-        description={`Perfis: ${user.roles.map((r) => ROLE_LABELS[r]).join(", ")}`}
+        title={`${greeting}, ${user.name?.split(" ")[0]}`}
+        description={`${dateLabel.charAt(0).toUpperCase()}${dateLabel.slice(1)}`}
+        action={
+          <span className="rounded-full border border-violet-200 bg-violet-50 px-3 py-1 text-xs font-medium text-violet-700 dark:border-violet-500/30 dark:bg-violet-500/10 dark:text-violet-300">
+            Vista de {user.roles.map((r) => ROLE_LABELS[r]).join(", ")}
+          </span>
+        }
       />
 
       {isAuditorOnly && <AuditorBanner />}
@@ -83,20 +93,44 @@ export default async function DashboardPage() {
         <ColaboradorStatCards data={colaboradorData} />
       ) : null}
 
-      {(todaysAnniversaries.length > 0 || userIsSystemAdmin) && (
-        <Card className="mb-8">
-          <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-stone-900 dark:text-stone-100">
-            <Cake size={16} className="text-stone-500 dark:text-stone-400" />
-            Aniversários de hoje
-          </h2>
-          <AnniversaryWidget
-            entries={todaysAnniversaries}
-            alreadyCommentedKeys={alreadyCommentedKeys}
-            currentEmployeeId={user.employeeId}
-            isSystemAdmin={userIsSystemAdmin}
-            workAnniversaryEnabled={subscription.workAnniversaryEnabled}
-          />
-        </Card>
+      {managementData ? (
+        <div className="mb-8 grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+          {colaboradorData && <MyDayCard data={colaboradorData} />}
+          <AusentesHojeCard today={managementData.absentToday} />
+          <Card>
+            <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-stone-900 dark:text-stone-100">
+              <Cake size={16} className="text-stone-500 dark:text-stone-400" />
+              Aniversários
+            </h2>
+            {todaysAnniversaries.length === 0 ? (
+              <p className="text-sm text-stone-500 dark:text-stone-400">Sem aniversários hoje.</p>
+            ) : (
+              <AnniversaryWidget
+                entries={todaysAnniversaries}
+                alreadyCommentedKeys={alreadyCommentedKeys}
+                currentEmployeeId={user.employeeId}
+                isSystemAdmin={userIsSystemAdmin}
+                workAnniversaryEnabled={subscription.workAnniversaryEnabled}
+              />
+            )}
+          </Card>
+        </div>
+      ) : (
+        (todaysAnniversaries.length > 0 || userIsSystemAdmin) && (
+          <Card className="mb-8">
+            <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-stone-900 dark:text-stone-100">
+              <Cake size={16} className="text-stone-500 dark:text-stone-400" />
+              Aniversários de hoje
+            </h2>
+            <AnniversaryWidget
+              entries={todaysAnniversaries}
+              alreadyCommentedKeys={alreadyCommentedKeys}
+              currentEmployeeId={user.employeeId}
+              isSystemAdmin={userIsSystemAdmin}
+              workAnniversaryEnabled={subscription.workAnniversaryEnabled}
+            />
+          </Card>
+        )
       )}
 
       <NewsSection roles={user.roles} />
@@ -109,6 +143,86 @@ export default async function DashboardPage() {
         <EmptyState message="Não existe uma ficha de colaborador associada à sua conta." />
       )}
     </div>
+  );
+}
+
+// "O meu dia" tal como no design: 4 mini-estatísticas num grid 2x2 + atalhos
+// de acesso rápido, num único cartão compacto (substitui os StatCards a toda
+// a largura usados antes para a mesma informação).
+function MyDayCard({ data }: { data: NonNullable<Awaited<ReturnType<typeof loadColaboradorDashboardData>>> }) {
+  return (
+    <Card>
+      <h2 className="mb-3 text-sm font-semibold text-stone-900 dark:text-stone-100">O meu dia</h2>
+      <div className="mb-4 grid grid-cols-2 gap-2.5">
+        <div className="rounded-lg border border-stone-200 p-2.5 dark:border-stone-800">
+          <p className="text-xs text-stone-500 dark:text-stone-400">Próximo turno</p>
+          <p className="mt-0.5 text-sm font-semibold text-stone-900 dark:text-stone-100">
+            {data.nextShift
+              ? `${data.nextShift.date.toLocaleDateString("pt-PT", { day: "2-digit", month: "2-digit" })} ${data.nextShift.startTime}–${data.nextShift.endTime}`
+              : "—"}
+          </p>
+        </div>
+        <div className="rounded-lg border border-stone-200 p-2.5 dark:border-stone-800">
+          <p className="text-xs text-stone-500 dark:text-stone-400">Dias de férias disponíveis</p>
+          <p className="mt-0.5 text-sm font-semibold text-stone-900 dark:text-stone-100">
+            {data.feriasDisponiveis !== null ? data.feriasDisponiveis.toFixed(1) : "—"}
+          </p>
+        </div>
+        <div className="rounded-lg border border-stone-200 p-2.5 dark:border-stone-800">
+          <p className="text-xs text-stone-500 dark:text-stone-400">Os meus pedidos pendentes</p>
+          <p className="mt-0.5 text-sm font-semibold text-stone-900 dark:text-stone-100">{data.pendingAbsences}</p>
+        </div>
+        <div className="rounded-lg border border-stone-200 p-2.5 dark:border-stone-800">
+          <p className="text-xs text-stone-500 dark:text-stone-400">Picagens por justificar</p>
+          <p className="mt-0.5 text-sm font-semibold text-stone-900 dark:text-stone-100">{data.unjustifiedDeviations}</p>
+        </div>
+      </div>
+      <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-stone-400 dark:text-stone-500">
+        Acesso rápido
+      </h3>
+      <div className="flex flex-wrap gap-2">
+        <LinkButton href="/picagens" variant="secondary">Registar picagem</LinkButton>
+        <LinkButton href="/ausencias" variant="secondary">Pedir ausência</LinkButton>
+        <LinkButton href="/horarios" variant="secondary">Ver horário</LinkButton>
+        <LinkButton href="/contratos" variant="secondary">O meu contrato</LinkButton>
+      </div>
+    </Card>
+  );
+}
+
+function AusentesHojeCard({
+  today,
+}: {
+  today: {
+    id: string;
+    employee: { id: string; firstName: string; lastName: string };
+    absenceType: { name: string; isVacation: boolean };
+  }[];
+}) {
+  return (
+    <Card>
+      <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-stone-900 dark:text-stone-100">
+        <CalendarDays size={16} className="text-stone-500 dark:text-stone-400" />
+        Ausentes hoje
+      </h2>
+      {today.length === 0 ? (
+        <p className="text-sm text-stone-500 dark:text-stone-400">Ninguém ausente hoje.</p>
+      ) : (
+        <ul className="divide-y divide-stone-100 dark:divide-stone-800">
+          {today.map((a) => (
+            <li key={a.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+              <Link
+                href={`/colaboradores/${a.employee.id}`}
+                className="font-medium text-violet-700 hover:underline dark:text-violet-400"
+              >
+                {a.employee.firstName} {a.employee.lastName}
+              </Link>
+              <Badge color={a.absenceType.isVacation ? "blue" : "slate"}>{a.absenceType.name}</Badge>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
   );
 }
 
@@ -328,6 +442,27 @@ async function loadManagementDashboardData(user: Awaited<ReturnType<typeof requi
 
   const employeeCount = teamEmployees.length;
 
+  // Duas métricas não-redundantes para as cartões abaixo do painel de Ações
+  // pendentes (que já mostra férias/ausências/contratos a expirar/desvios/
+  // avaliações atrasadas com botão de ação) — tal como no design, que não
+  // repete os mesmos números em cartões passivos.
+  const hiresThisMonth = teamEmployees.filter(
+    (e) => e.hireDate && e.hireDate.getUTCMonth() === currentMonth && e.hireDate.getUTCFullYear() === today.getUTCFullYear()
+  ).length;
+
+  const avgEvaluationSatisfaction = canAvaliacoes
+    ? await (async () => {
+        const ninetyDaysAgo = addDays(new Date(), -90);
+        const completed = await prisma.evaluation.findMany({
+          where: { employee: scope, status: "COMPLETED", managerCompletedAt: { gte: ninetyDaysAgo }, managerPercent: { not: null } },
+          select: { managerPercent: true },
+        });
+        if (completed.length === 0) return null;
+        const avgPercent = completed.reduce((sum, e) => sum + (e.managerPercent ?? 0), 0) / completed.length;
+        return Math.round((avgPercent / 100) * 5 * 10) / 10; // escala de 0 a 5, 1 casa decimal
+      })()
+    : null;
+
   const deptNameById = new Map(departments.map((d) => [d.id, d.name]));
   const countByDept = new Map<string, number>();
   for (const e of teamEmployees) {
@@ -395,6 +530,8 @@ async function loadManagementDashboardData(user: Awaited<ReturnType<typeof requi
 
   return {
     employeeCount,
+    hiresThisMonth,
+    avgEvaluationSatisfaction,
     canAusencias,
     canFerias,
     canContratos,
@@ -529,9 +666,12 @@ function AuditorBanner() {
   );
 }
 
+// Só 3 métricas, nenhuma repetida do painel de Ações pendentes acima (que já
+// mostra férias/ausências/contratos/desvios/avaliações com botão de ação) —
+// tal como no design, que também não duplica números.
 function ManagementStatCards({ data }: { data: Awaited<ReturnType<typeof loadManagementDashboardData>> }) {
   return (
-    <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
       <StatCard
         label="Colaboradores ativos"
         value={data.employeeCount}
@@ -539,48 +679,20 @@ function ManagementStatCards({ data }: { data: Awaited<ReturnType<typeof loadMan
         accent="violet"
         href="/colaboradores?status=ACTIVE"
       />
-      {data.canFerias && (
-        <StatCard
-          label="Férias pendentes"
-          value={data.pendingFerias}
-          icon={PalmtreeIcon}
-          accent="amber"
-          href="/ferias/aprovacoes"
-        />
-      )}
-      {data.canAusencias && (
-        <StatCard
-          label="Ausências pendentes"
-          value={data.pendingAusencias}
-          icon={FileSignature}
-          accent="sky"
-          href="/ausencias"
-        />
-      )}
-      {data.canContratos && (
-        <StatCard
-          label="Contratos a expirar (30d)"
-          value={data.expiringContracts}
-          icon={FileSignature}
-          accent="rose"
-          href="/contratos?horizon=30"
-        />
-      )}
-      {data.canPicagens && (
-        <StatCard
-          label="Desvios de picagem por rever"
-          value={data.openDeviations}
-          icon={Fingerprint}
-          accent="sky"
-          href="/picagens/execucao"
-        />
-      )}
+      <StatCard
+        label="Admitidos este mês"
+        value={data.hiresThisMonth}
+        icon={Building2}
+        accent="sky"
+        href="/colaboradores"
+      />
       {data.canAvaliacoes && (
         <StatCard
-          label="Avaliações atrasadas"
-          value={data.overdueEvaluations}
+          label="Satisfação nas avaliações"
+          value={data.avgEvaluationSatisfaction != null ? `${data.avgEvaluationSatisfaction.toFixed(1)}/5` : "—"}
+          hint="últimos 90 dias"
           icon={ClipboardCheck}
-          accent="rose"
+          accent="amber"
           href="/avaliacoes"
         />
       )}
@@ -659,7 +771,8 @@ function ManagementDashboardBody({
         </Card>
 
         {(data.canAusencias || data.canFerias) && (
-          <AbsencesCard today={data.absentToday} upcoming={data.upcomingAbsences} />
+          // "Hoje" já aparece no cartão "Ausentes hoje" da linha acima — aqui só "Próximas".
+          <AbsencesCard upcoming={data.upcomingAbsences} />
         )}
       </div>
 
