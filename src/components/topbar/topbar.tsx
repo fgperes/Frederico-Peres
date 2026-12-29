@@ -10,6 +10,7 @@ import { ClockPanel } from "./clock-panel";
 import { NewsComposer } from "./news-composer";
 import { ViewAsSwitcher } from "./view-as-switcher";
 import { GlobalSearch, type SearchablePage } from "./global-search";
+import { Breadcrumb } from "./breadcrumb";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { LogoMark } from "@/components/brand/logo";
 import { useMobileNav } from "@/components/mobile-nav-context";
@@ -81,6 +82,14 @@ export function TopBar({
         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-gradient-to-br from-violet-600 to-indigo-600 text-white lg:hidden">
           <LogoMark className="h-4 w-4" />
         </span>
+        <Breadcrumb />
+      </div>
+
+      <GlobalSearch pages={pages} />
+
+      <div className="flex items-center gap-1">
+        {canPublishNews && <NewsComposer roles={newsRoles} />}
+
         {canPreviewRoles && (
           <div className="hidden sm:block">
             <ViewAsSwitcher
@@ -90,12 +99,7 @@ export function TopBar({
             />
           </div>
         )}
-      </div>
 
-      <GlobalSearch pages={pages} />
-
-      <div className="flex items-center gap-1">
-        {canPublishNews && <NewsComposer roles={newsRoles} />}
         <ThemeToggle />
 
         {hasEmployee && mealStatus && (

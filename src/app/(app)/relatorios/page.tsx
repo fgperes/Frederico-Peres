@@ -122,11 +122,7 @@ export default async function RelatoriosPage({
         <ReportShortcuts
           reportDefinitions={REPORT_DEFINITIONS}
           selectedKey={reportKey}
-          hrefFor={(key) => {
-            const usp = new URLSearchParams(exportParams);
-            usp.set("report", key);
-            return `/relatorios?${usp.toString()}`;
-          }}
+          baseParams={exportParams.toString()}
         />
       </Card>
 

@@ -11,13 +11,19 @@ import type { ReportCategory } from "@/lib/reports";
 export function ReportShortcuts({
   reportDefinitions,
   selectedKey,
-  hrefFor,
+  baseParams,
 }: {
   reportDefinitions: { key: string; label: string; category: ReportCategory }[];
   selectedKey: string;
-  hrefFor: (key: string) => string;
+  baseParams: string;
 }) {
   const [query, setQuery] = useState("");
+
+  const hrefFor = (key: string) => {
+    const usp = new URLSearchParams(baseParams);
+    usp.set("report", key);
+    return `/relatorios?${usp.toString()}`;
+  };
 
   const groups = useMemo(() => {
     const byCategory = new Map<ReportCategory, { key: string; label: string }[]>();
