@@ -61,25 +61,27 @@ export default async function CiclosPage() {
                       <th className="px-4 py-3">Duração</th>
                       <th className="px-4 py-3">Início</th>
                       <th className="px-4 py-3">Colaboradores</th>
-                      {canEdit && <th className="px-4 py-3 text-right">Ações</th>}
+                      <th className="px-4 py-3">Ações</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
                     {cycles.map((c) => (
                       <tr key={c.id} className="hover:bg-stone-50">
-                        <td className="px-4 py-3">
-                          <Link href={`/horarios/ciclos/${c.id}`} className="font-medium text-violet-700 hover:underline">
-                            {c.name}
-                          </Link>
-                        </td>
+                        <td className="px-4 py-3 font-medium text-stone-900 dark:text-stone-100">{c.name}</td>
                         <td className="px-4 py-3">{c.weeks} semanas</td>
                         <td className="px-4 py-3">{c.startDate.toLocaleDateString("pt-PT")}</td>
                         <td className="px-4 py-3">{c._count.assignments}</td>
-                        {canEdit && (
-                          <td className="px-4 py-3 text-right">
-                            <DeleteCycleButton cycleId={c.id} cycleName={c.name} />
-                          </td>
-                        )}
+                        <td className="px-4 py-3">
+                          <Link href={`/horarios/ciclos/${c.id}`} className="text-xs font-medium text-violet-700 hover:underline dark:text-violet-400">
+                            Abrir
+                          </Link>
+                          {canEdit && (
+                            <>
+                              {" · "}
+                              <DeleteCycleButton cycleId={c.id} cycleName={c.name} asLink />
+                            </>
+                          )}
+                        </td>
                       </tr>
                     ))}
                   </tbody>

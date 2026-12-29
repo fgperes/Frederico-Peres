@@ -123,7 +123,7 @@ export function PayrollEmployeeTable({
                 <td className="px-4 py-3">
                   <Link
                     href={`/payroll/${e.id}`}
-                    className="flex items-center gap-3 font-medium text-violet-700 hover:underline"
+                    className="flex items-center gap-3 font-medium text-stone-900 hover:underline dark:text-stone-100"
                   >
                     <AvatarImage avatarKey={e.avatarKey} avatarImage={e.avatarImage} name={`${e.firstName} ${e.lastName}`} size={28} />
                     {e.firstName} {e.lastName}

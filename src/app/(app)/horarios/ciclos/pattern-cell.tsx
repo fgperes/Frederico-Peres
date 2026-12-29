@@ -13,12 +13,16 @@ export function PatternCell({
   disabled?: boolean;
   templates: ShiftTemplate[];
 }) {
+  const selected = value ? templates.find((t) => t.id === value) : null;
   return (
     <select
       value={value ?? ""}
       disabled={disabled}
       onChange={(e) => onChange(e.currentTarget.value || null)}
-      className="w-full rounded border border-stone-200 px-1 py-1 text-xs disabled:opacity-60 dark:border-stone-800"
+      style={selected ? { backgroundColor: `${selected.color}26`, color: selected.color, borderColor: `${selected.color}55` } : undefined}
+      className={`w-full rounded border px-1 py-1 text-xs font-medium disabled:opacity-60 ${
+        selected ? "" : "border-stone-200 bg-white text-stone-500 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-400"
+      }`}
     >
       <option value="">Folga</option>
       {templates.map((t) => (

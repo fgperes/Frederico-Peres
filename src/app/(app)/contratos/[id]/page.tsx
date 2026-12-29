@@ -85,7 +85,7 @@ export default async function ContractProfileDetailPage({
               <li key={a.id} className="flex items-center justify-between py-2.5">
                 <Link
                   href={`/colaboradores/${a.employeeId}`}
-                  className="flex items-center gap-2 text-sm font-medium text-violet-700 hover:underline dark:text-violet-400"
+                  className="flex items-center gap-2 text-sm font-medium text-stone-900 hover:underline dark:text-stone-100"
                 >
                   <User size={14} />
                   {a.employee.firstName} {a.employee.lastName}

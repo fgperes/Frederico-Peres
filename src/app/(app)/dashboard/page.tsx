@@ -215,7 +215,7 @@ function AusentesHojeCard({
             <li key={a.id} className="flex items-center justify-between gap-3 py-2 text-sm">
               <Link
                 href={`/colaboradores/${a.employee.id}`}
-                className="font-medium text-violet-700 hover:underline dark:text-violet-400"
+                className="font-medium text-stone-900 hover:underline dark:text-stone-100"
               >
                 {a.employee.firstName} {a.employee.lastName}
               </Link>
@@ -263,7 +263,7 @@ function AbsencesCard({
                     <li key={a.id} className="flex items-center justify-between gap-3 py-2 text-sm">
                       <Link
                         href={`/colaboradores/${a.employee.id}`}
-                        className="font-medium text-violet-700 hover:underline dark:text-violet-400"
+                        className="font-medium text-stone-900 hover:underline dark:text-stone-100"
                       >
                         {a.employee.firstName} {a.employee.lastName}
                       </Link>
@@ -289,7 +289,7 @@ function AbsencesCard({
                     <div>
                       <Link
                         href={`/colaboradores/${a.employeeId}`}
-                        className="font-medium text-violet-700 hover:underline dark:text-violet-400"
+                        className="font-medium text-stone-900 hover:underline dark:text-stone-100"
                       >
                         {a.employeeName}
                       </Link>
@@ -742,7 +742,7 @@ function ManagementDashboardBody({
               <li key={member.id} className="flex items-center justify-between gap-3 py-2 text-sm">
                 <Link
                   href={`/colaboradores/${member.id}`}
-                  className="font-medium text-violet-700 hover:underline dark:text-violet-400"
+                  className="font-medium text-stone-900 hover:underline dark:text-stone-100"
                 >
                   {member.name}
                   {member.id === currentEmployeeId ? " (eu)" : ""}

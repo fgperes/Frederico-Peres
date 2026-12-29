@@ -32,6 +32,18 @@ const TERMINAL_LABELS: Record<string, string> = {
   OTHER: "Outro terminal",
 };
 
+const DEVIATION_LABELS: Record<string, string> = {
+  LATE: "Atraso",
+  EARLY_LEAVE: "Saída antecipada",
+  OVERTIME: "Hora extra",
+};
+
+const JUSTIFICATION_STATUS_LABELS: Record<string, string> = {
+  PENDING: "Pendente",
+  APPROVED: "Aprovada",
+  REJECTED: "Rejeitada",
+};
+
 type TimeClockEntryWithEmployee = Prisma.TimeClockEntryGetPayload<{
   include: { employee: true };
 }>;
@@ -90,7 +102,10 @@ function buildDailyRows(entries: TimeClockEntryWithEmployee[]): DailyRow[] {
         origem: first.terminalType ? (TERMINAL_LABELS[first.terminalType] ?? first.terminalType) : "—",
         deviations: sorted
           .filter((e) => e.hasDeviation)
-          .map((e) => ({ label: e.deviationType ?? "Desvio", status: e.justificationStatus })),
+          .map((e) => ({
+            label: e.deviationType ? (DEVIATION_LABELS[e.deviationType] ?? e.deviationType) : "Desvio",
+            status: e.justificationStatus,
+          })),
         justificacoes: sorted.filter((e) => e.justification).map((e) => e.justification!),
       };
     })
@@ -214,7 +229,10 @@ export default async function PicagensPage({
                   </span>
                   {entry.hasDeviation && (
                     <Badge color={entry.justificationStatus === "APPROVED" ? "green" : entry.justificationStatus === "REJECTED" ? "red" : "amber"}>
-                      {entry.deviationType} · {entry.justificationStatus ?? "PENDENTE"}
+                      {entry.deviationType ? (DEVIATION_LABELS[entry.deviationType] ?? entry.deviationType) : "Desvio"} ·{" "}
+                      {entry.justificationStatus
+                        ? (JUSTIFICATION_STATUS_LABELS[entry.justificationStatus] ?? entry.justificationStatus)
+                        : "Pendente"}
                     </Badge>
                   )}
                 </div>
@@ -338,7 +356,9 @@ export default async function PicagensPage({
                         {entry.employee.firstName} {entry.employee.lastName}
                       </span>{" "}
                       — {TYPE_LABELS[entry.type]} ·{" "}
-                      <Badge color="amber">{entry.deviationType}</Badge>
+                      <Badge color="amber">
+                        {entry.deviationType ? (DEVIATION_LABELS[entry.deviationType] ?? entry.deviationType) : "Desvio"}
+                      </Badge>
                       <p className="text-xs text-stone-500 dark:text-stone-400">
                         {formatDateTime(entry.timestamp)} —{" "}
                         {entry.justification ?? "sem justificação"}

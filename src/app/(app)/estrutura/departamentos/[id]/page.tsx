@@ -157,7 +157,7 @@ export default async function DepartamentoDetailPage({
                 <div>
                   <Link
                     href={`/colaboradores/${e.id}`}
-                    className="font-medium text-violet-700 hover:underline dark:text-violet-400"
+                    className="font-medium text-stone-900 hover:underline dark:text-stone-100"
                   >
                     {e.firstName} {e.lastName}
                   </Link>

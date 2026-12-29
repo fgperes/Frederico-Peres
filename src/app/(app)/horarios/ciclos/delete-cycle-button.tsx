@@ -10,6 +10,7 @@ export function DeleteCycleButton({
   cycleId,
   cycleName,
   redirectAfterDelete = false,
+  asLink = false,
 }: {
   cycleId: string;
   cycleName: string;
@@ -17,6 +18,9 @@ export function DeleteCycleButton({
   // navega de volta para a lista. Nas listas (ciclos ou modelos) já estamos
   // lá, a linha desaparece sozinha com a revalidação da Server Action.
   redirectAfterDelete?: boolean;
+  // Nas tabelas de ciclos, a ação aparece como texto ("Apagar ciclo") ao
+  // lado de "Abrir", em vez do botão-ícone usado na página de detalhe.
+  asLink?: boolean;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -37,17 +41,28 @@ export function DeleteCycleButton({
   }
 
   return (
-    <div className="relative">
+    <div className="relative inline-block">
       {dialog}
-      <button
-        type="button"
-        onClick={handleDelete}
-        disabled={pending}
-        title="Apagar ciclo"
-        className="rounded-md p-2 text-stone-500 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-60 dark:text-stone-400 dark:hover:bg-rose-500/10 dark:hover:text-rose-400"
-      >
-        <Trash2 size={16} />
-      </button>
+      {asLink ? (
+        <button
+          type="button"
+          onClick={handleDelete}
+          disabled={pending}
+          className="text-xs font-medium text-rose-600 hover:underline disabled:opacity-60 dark:text-rose-400"
+        >
+          Apagar ciclo
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={handleDelete}
+          disabled={pending}
+          title="Apagar ciclo"
+          className="rounded-md p-2 text-stone-500 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-60 dark:text-stone-400 dark:hover:bg-rose-500/10 dark:hover:text-rose-400"
+        >
+          <Trash2 size={16} />
+        </button>
+      )}
       {error && (
         <p className="absolute right-0 top-full z-10 mt-1 w-64 rounded-md bg-rose-50 px-3 py-2 text-xs text-rose-700 shadow-md dark:bg-rose-500/10 dark:text-rose-400">
           {error}

@@ -175,9 +175,21 @@ export function WeeksGrid({
                         templates={templates}
                       />
                     ) : (
-                      <span className="text-xs text-stone-500 dark:text-stone-400">
-                        {templates.find((t) => t.id === cells.get(cellKey(weekIndex, dayOfWeek)))?.name ?? "Folga"}
-                      </span>
+                      (() => {
+                        const template = templates.find((t) => t.id === cells.get(cellKey(weekIndex, dayOfWeek)));
+                        return (
+                          <span
+                            className="inline-block rounded px-2 py-1 text-xs font-medium"
+                            style={
+                              template
+                                ? { backgroundColor: `${template.color}26`, color: template.color }
+                                : undefined
+                            }
+                          >
+                            {template?.name ?? "Folga"}
+                          </span>
+                        );
+                      })()
                     )}
                   </td>
                 ))}

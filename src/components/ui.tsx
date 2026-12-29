@@ -65,8 +65,6 @@ export function StatCard({
   label,
   value,
   hint,
-  icon: Icon,
-  accent = "violet",
   href,
 }: {
   label: string;
@@ -77,21 +75,12 @@ export function StatCard({
   href?: string;
 }) {
   const body = (
-    <div className="flex items-start justify-between">
-      <div>
-        <p className="text-sm font-medium text-stone-500 dark:text-stone-400">{label}</p>
-        <p className="mt-1.5 text-2xl font-semibold tracking-tight text-stone-900 dark:text-stone-100">
-          {value}
-        </p>
-        {hint && <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">{hint}</p>}
-      </div>
-      {Icon && (
-        <span
-          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${STAT_ACCENTS[accent]}`}
-        >
-          <Icon size={18} strokeWidth={2} />
-        </span>
-      )}
+    <div>
+      <p className="text-sm font-medium text-stone-500 dark:text-stone-400">{label}</p>
+      <p className="mt-1.5 text-2xl font-semibold tracking-tight text-stone-900 dark:text-stone-100">
+        {value}
+      </p>
+      {hint && <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">{hint}</p>}
     </div>
   );
 
