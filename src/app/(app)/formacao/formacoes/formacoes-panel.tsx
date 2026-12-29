@@ -27,6 +27,20 @@ export type TrainingRow = {
   enrolledNames: string[];
 };
 
+function trainingStatus(
+  firstDate: string | null,
+  lastDate: string | null
+): { label: string; color: "slate" | "blue" | "green" } {
+  if (!firstDate) return { label: "Sem data", color: "slate" };
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const start = new Date(firstDate);
+  const end = lastDate ? new Date(lastDate) : start;
+  if (today < start) return { label: "Agendada", color: "blue" };
+  if (today > end) return { label: "Concluída", color: "green" };
+  return { label: "Em curso", color: "blue" };
+}
+
 export function FormacoesPanel({
   canEdit,
   modalities,
@@ -73,60 +87,86 @@ export function FormacoesPanel({
           <EmptyState icon={GraduationCap} message="Sem formações registadas." />
         </Card>
       ) : (
-        <div className="space-y-3">
-          {initialTrainings.map((t) => (
-            <Card key={t.id}>
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <p className="text-sm font-medium text-stone-900 dark:text-stone-100">{t.name}</p>
-                  <p className="text-xs text-stone-500 dark:text-stone-400">
-                    {t.modalityLabel}
-                    {t.entityName ? ` · ${t.entityName}` : ""}
-                    {t.firstDate &&
-                      ` · ${new Date(t.firstDate).toLocaleDateString("pt-PT")}${
-                        t.lastDate && t.lastDate !== t.firstDate
-                          ? ` a ${new Date(t.lastDate).toLocaleDateString("pt-PT")}`
-                          : ""
-                      }`}
-                  </p>
-                  {t.description && <p className="mt-1 text-sm text-stone-600 dark:text-stone-300">{t.description}</p>}
-                </div>
-                <Badge color="blue">{t.totalHours}h</Badge>
-              </div>
-
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-3 dark:border-stone-800">
-                <div className="flex items-center gap-1.5 text-xs text-stone-500 dark:text-stone-400">
-                  <Users size={13} />
-                  {t.enrolledNames.length === 0
-                    ? "Sem colaboradores inscritos"
-                    : t.enrolledNames.length > 5
-                      ? `${t.enrolledNames.length} participantes — ${t.enrolledNames.slice(0, 5).join(", ")}…`
-                      : `${t.enrolledNames.length} participante(s) — ${t.enrolledNames.join(", ")}`}
-                </div>
-                {canEdit && (
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setEnrolling(t)}
-                      className="rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800"
-                    >
-                      Associar colaboradores
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(t)}
-                      disabled={pending}
-                      title="Eliminar formação"
-                      className="text-stone-400 hover:text-rose-600 disabled:opacity-60 dark:hover:text-rose-400"
-                    >
-                      <Trash2 size={15} />
-                    </button>
-                  </div>
-                )}
-              </div>
-            </Card>
-          ))}
-        </div>
+        <Card className="overflow-x-auto p-0">
+          <table className="w-full text-left text-sm">
+            <thead>
+              <tr className="border-b border-stone-200 text-xs text-stone-500 dark:border-stone-800 dark:text-stone-400">
+                <th className="px-4 py-3 font-medium">Formação</th>
+                <th className="px-4 py-3 font-medium">Entidade</th>
+                <th className="px-4 py-3 font-medium">Modalidade</th>
+                <th className="px-4 py-3 font-medium">Data</th>
+                <th className="px-4 py-3 font-medium">Horas</th>
+                <th className="px-4 py-3 font-medium">Participantes</th>
+                <th className="px-4 py-3 font-medium">Estado</th>
+                {canEdit && <th className="px-4 py-3 font-medium">Ações</th>}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
+              {initialTrainings.map((t) => {
+                const status = trainingStatus(t.firstDate, t.lastDate);
+                return (
+                  <tr key={t.id}>
+                    <td className="px-4 py-3">
+                      <p className="font-medium text-stone-900 dark:text-stone-100">{t.name}</p>
+                      {t.description && (
+                        <p className="mt-0.5 line-clamp-1 text-xs text-stone-500 dark:text-stone-400">{t.description}</p>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-stone-600 dark:text-stone-300">{t.entityName ?? "—"}</td>
+                    <td className="px-4 py-3 text-stone-600 dark:text-stone-300">{t.modalityLabel}</td>
+                    <td className="px-4 py-3 text-stone-600 dark:text-stone-300">
+                      {t.firstDate
+                        ? `${new Date(t.firstDate).toLocaleDateString("pt-PT")}${
+                            t.lastDate && t.lastDate !== t.firstDate
+                              ? ` a ${new Date(t.lastDate).toLocaleDateString("pt-PT")}`
+                              : ""
+                          }`
+                        : "—"}
+                    </td>
+                    <td className="px-4 py-3">
+                      <Badge color="blue">{t.totalHours}h</Badge>
+                    </td>
+                    <td className="px-4 py-3 text-stone-600 dark:text-stone-300">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Users size={13} />
+                        {t.enrolledNames.length === 0
+                          ? "Sem inscritos"
+                          : t.enrolledNames.length > 3
+                            ? `${t.enrolledNames.length} — ${t.enrolledNames.slice(0, 3).join(", ")}…`
+                            : `${t.enrolledNames.length} — ${t.enrolledNames.join(", ")}`}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <Badge color={status.color}>{status.label}</Badge>
+                    </td>
+                    {canEdit && (
+                      <td className="px-4 py-3">
+                        <div className="flex gap-3">
+                          <button
+                            type="button"
+                            onClick={() => setEnrolling(t)}
+                            className="text-xs font-medium text-violet-700 hover:underline dark:text-violet-400"
+                          >
+                            Associar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(t)}
+                            disabled={pending}
+                            title="Eliminar formação"
+                            className="text-stone-400 hover:text-rose-600 disabled:opacity-60 dark:hover:text-rose-400"
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
+                      </td>
+                    )}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </Card>
       )}
 
       {canEdit && (

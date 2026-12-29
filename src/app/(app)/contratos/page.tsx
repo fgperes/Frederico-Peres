@@ -166,33 +166,31 @@ export default async function ContratosPage({
               label="Colaborador"
             />
 
-            {selectedEmployee && (
-              <div className="mt-4">
-                {selectedEmployeeActiveContract && (
-                  <p className="mb-3 text-xs text-stone-500 dark:text-stone-400">
-                    Já tem um contrato ativo — atribuir um novo substitui-o. Para o rescindir sem substituir, use o
-                    separador Contratos na{" "}
-                    <Link href={`/colaboradores/${selectedEmployee.id}/contratos`} className="text-violet-700 hover:underline dark:text-violet-400">
-                      ficha do colaborador
-                    </Link>
-                    .
-                  </p>
-                )}
-                {activeProfilesForAssign.length === 0 ? (
-                  <EmptyState message="Sem contratos ativos disponíveis. Crie um em Novo perfil de contrato." />
-                ) : (
-                  <AssignContractForm
-                    employeeId={selectedEmployee.id}
-                    profiles={activeProfilesForAssign.map((p) => ({
-                      id: p.id,
-                      name: p.name,
-                      contractTypeLabel: contractTypeLabels[p.contractType] ?? p.contractType,
-                      weeklyHours: p.weeklyHours,
-                    }))}
-                  />
-                )}
-              </div>
-            )}
+            <div className="mt-4">
+              {selectedEmployee && selectedEmployeeActiveContract && (
+                <p className="mb-3 text-xs text-stone-500 dark:text-stone-400">
+                  Já tem um contrato ativo — atribuir um novo substitui-o. Para o rescindir sem substituir, use o
+                  separador Contratos na{" "}
+                  <Link href={`/colaboradores/${selectedEmployee.id}/contratos`} className="text-violet-700 hover:underline dark:text-violet-400">
+                    ficha do colaborador
+                  </Link>
+                  .
+                </p>
+              )}
+              {activeProfilesForAssign.length === 0 ? (
+                <EmptyState message="Sem contratos ativos disponíveis. Crie um em Novo perfil de contrato." />
+              ) : (
+                <AssignContractForm
+                  employeeId={selectedEmployee?.id ?? ""}
+                  profiles={activeProfilesForAssign.map((p) => ({
+                    id: p.id,
+                    name: p.name,
+                    contractTypeLabel: contractTypeLabels[p.contractType] ?? p.contractType,
+                    weeklyHours: p.weeklyHours,
+                  }))}
+                />
+              )}
+            </div>
           </Card>
         </div>
       )}

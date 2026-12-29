@@ -61,10 +61,19 @@ const STAT_ACCENTS = {
   sky: "bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-400",
 } as const;
 
+const STAT_VALUE_COLORS = {
+  violet: "text-stone-900 dark:text-stone-100",
+  emerald: "text-emerald-700 dark:text-emerald-400",
+  amber: "text-amber-700 dark:text-amber-400",
+  rose: "text-rose-600 dark:text-rose-400",
+  sky: "text-sky-700 dark:text-sky-400",
+} as const;
+
 export function StatCard({
   label,
   value,
   hint,
+  accent = "violet",
   href,
 }: {
   label: string;
@@ -77,7 +86,7 @@ export function StatCard({
   const body = (
     <div>
       <p className="text-sm font-medium text-stone-500 dark:text-stone-400">{label}</p>
-      <p className="mt-1.5 text-2xl font-semibold tracking-tight text-stone-900 dark:text-stone-100">
+      <p className={`mt-1.5 text-2xl font-semibold tracking-tight ${STAT_VALUE_COLORS[accent]}`}>
         {value}
       </p>
       {hint && <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">{hint}</p>}
