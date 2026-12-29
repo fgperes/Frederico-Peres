@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireUser } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { canWrite } from "@/lib/roles";
@@ -95,7 +96,13 @@ function buildDailyRows(entries: TimeClockEntryWithEmployee[]): DailyRow[] {
     .sort((a, b) => a.employeeName.localeCompare(b.employeeName) || b.date.localeCompare(a.date));
 }
 
-export default async function PicagensPage() {
+export default async function PicagensPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ onlyDeviations?: string }>;
+}) {
+  const params = await searchParams;
+  const onlyDeviations = params.onlyDeviations === "1";
   const user = await requireUser();
   const canEdit = canWrite(user.roles, "picagens");
   const scope = await employeeScopeWhere(user);
@@ -154,26 +161,32 @@ export default async function PicagensPage() {
       };
     });
 
-    const todayStart = new Date();
-    todayStart.setHours(0, 0, 0, 0);
+    // "Últimos 7 dias" tal como no design — não só o dia de hoje — para o
+    // registo mostrar o histórico recente de entradas/saídas e desvios.
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
+    sevenDaysAgo.setHours(0, 0, 0, 0);
     const todayEnd = new Date();
     todayEnd.setHours(23, 59, 59, 999);
 
-    const todayEntries = await prisma.timeClockEntry.findMany({
-      where: { employeeId: { in: scopedIds }, timestamp: { gte: todayStart, lte: todayEnd } },
+    const recentEntries = await prisma.timeClockEntry.findMany({
+      where: { employeeId: { in: scopedIds }, timestamp: { gte: sevenDaysAgo, lte: todayEnd } },
       include: { employee: true },
       orderBy: { timestamp: "asc" },
     });
 
-    dailyRows = buildDailyRows(todayEntries);
+    dailyRows = buildDailyRows(recentEntries);
   }
+
+  const deviationsInWindow = dailyRows.reduce((sum, row) => sum + row.deviations.length, 0);
+  const visibleRows = onlyDeviations ? dailyRows.filter((row) => row.deviations.length > 0) : dailyRows;
 
   return (
     <div>
       <PageHeader
         icon={Fingerprint}
         title="Picagens"
-        description="Registo de assiduidade, desvios e banco de horas."
+        description="Registos de entrada e saída, desvios face à escala e terminais."
       />
 
       <PicagensTabs showTerminais={canEdit} />
@@ -239,11 +252,25 @@ export default async function PicagensPage() {
       {canEdit && (
         <>
           <Card className="mb-6">
-            <h2 className="mb-3 text-sm font-semibold text-stone-900 dark:text-stone-100">
-              Picagens de Hoje
-            </h2>
-            {dailyRows.length === 0 ? (
-              <EmptyState message="Sem registos de ponto hoje." />
+            <div className="mb-3 flex flex-wrap items-center gap-2.5">
+              <span
+                className={`rounded-full px-2.5 py-1 text-xs font-medium ${
+                  deviationsInWindow > 0
+                    ? "bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300"
+                    : "bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-400"
+                }`}
+              >
+                {deviationsInWindow} desvios nos últimos 7 dias
+              </span>
+              <Link
+                href={onlyDeviations ? "/picagens" : "/picagens?onlyDeviations=1"}
+                className="text-xs font-medium text-violet-700 hover:underline dark:text-violet-400"
+              >
+                {onlyDeviations ? "Ver todos" : "Ver só desvios"}
+              </Link>
+            </div>
+            {visibleRows.length === 0 ? (
+              <EmptyState message="Sem registos de ponto no período." />
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[720px] text-left text-sm">
@@ -260,7 +287,7 @@ export default async function PicagensPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
-                    {dailyRows.map((row) => (
+                    {visibleRows.map((row) => (
                       <tr key={`${row.employeeId}-${row.date}`}>
                         <td className="py-2">{row.employeeName}</td>
                         <td className="py-2">{row.date}</td>
