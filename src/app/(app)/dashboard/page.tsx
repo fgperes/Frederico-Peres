@@ -1,7 +1,7 @@
 import { requireUser } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { PageHeader, Card, StatCard, Badge, LinkButton, EmptyState } from "@/components/ui";
-import { ROLE_LABELS, accessFor, canRead, isSystemAdmin } from "@/lib/roles";
+import { ROLE_LABELS, MODULES, accessFor, canRead, canWrite, isSystemAdmin } from "@/lib/roles";
 import { employeeScopeWhere } from "@/lib/scope";
 import { describeAuditLog } from "@/lib/audit-labels";
 import { AvatarImage } from "@/lib/avatars";
@@ -45,6 +45,10 @@ export default async function DashboardPage() {
   // veem o painel de gestão, sempre restrito ao seu âmbito de dados.
   const isManagement = accessFor(user.roles, "recursos") !== "own";
   const userIsSystemAdmin = isSystemAdmin(user.roles);
+  // Perfil Auditor / Só-Leitura (ou qualquer combinação de perfis sem
+  // escrita em nenhum módulo): mesma vista de consulta do painel de
+  // gestão, mas sem o painel de "Ações pendentes" com botões de aprovação.
+  const isAuditorOnly = isManagement && MODULES.every((m) => !canWrite(user.roles, m));
 
   const [todaysAnniversaries, subscription, managementData, colaboradorData] = await Promise.all([
     getTodaysAnniversaries(),
@@ -69,7 +73,8 @@ export default async function DashboardPage() {
         description={`Perfis: ${user.roles.map((r) => ROLE_LABELS[r]).join(", ")}`}
       />
 
-      {managementData && <PendingActionsPanel data={managementData} />}
+      {managementData && !isAuditorOnly && <PendingActionsPanel data={managementData} />}
+      {managementData && isAuditorOnly && <AuditorNotice />}
 
       {managementData ? (
         <ManagementStatCards data={managementData} />
@@ -477,6 +482,21 @@ function PendingActionsPanel({ data }: { data: Awaited<ReturnType<typeof loadMan
           </li>
         ))}
       </ul>
+    </Card>
+  );
+}
+
+function AuditorNotice() {
+  return (
+    <Card className="mb-8 border-stone-200 bg-stone-50/60 dark:border-stone-800 dark:bg-stone-900/40">
+      <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-stone-900 dark:text-stone-100">
+        <ClipboardCheck size={16} className="text-stone-500 dark:text-stone-400" />
+        Perfil de auditoria — sem ações disponíveis
+      </h2>
+      <p className="text-sm text-stone-500 dark:text-stone-400">
+        O seu perfil tem acesso de consulta (só leitura) a todos os módulos. Os indicadores e
+        secções abaixo mostram o estado atual, sem botões de aprovação ou edição.
+      </p>
     </Card>
   );
 }
