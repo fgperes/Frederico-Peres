@@ -16,8 +16,10 @@ import {
   isWeekday,
   isHolidayOnDate,
   toDateKey,
+  groupIntoPeriods,
   CANCEL_REQUEST_MARKER,
   type VacationHistoryRow,
+  type VacationDayRow,
 } from "@/lib/vacation";
 
 function revalidateFerias(employeeId?: string) {
@@ -455,6 +457,68 @@ export async function decideVacationPeriod(
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Não foi possível decidir o período." };
   }
+}
+
+// "Aprovar tudo" — aprova todos os períodos de férias pendentes (pedidos
+// novos e pedidos de cancelamento) no âmbito do utilizador atual, chamando
+// decideVacationPeriod período a período, tal como a aprovação individual
+// em /ferias/aprovacoes: mesmas permissões, mesmas validações de saldo, e
+// um período que falhe (ex.: sem saldo) não impede os restantes.
+export async function approveAllVacationPeriods(): Promise<{
+  error?: string;
+  approved: number;
+  failed: { label: string; error: string }[];
+}> {
+  const user = await requireUser();
+  if (!canWrite(user.roles, "ferias")) {
+    return { error: "Sem permissão para aprovar férias.", approved: 0, failed: [] };
+  }
+
+  const scope = await employeeScopeWhere(user);
+  const scopedEmployees = await prisma.employee.findMany({
+    where: scope,
+    select: { id: true, firstName: true, lastName: true },
+  });
+  const scopedIds = scopedEmployees.map((e) => e.id);
+  const nameOf = new Map(scopedEmployees.map((e) => [e.id, `${e.firstName} ${e.lastName}`]));
+
+  const type = await getVacationType().catch(() => null);
+  if (!type) return { approved: 0, failed: [] };
+
+  const pendingAbsences = await prisma.absence.findMany({
+    where: {
+      employeeId: { in: scopedIds },
+      absenceTypeId: type.id,
+      OR: [{ status: "PENDING" }, { status: "APPROVED", reason: CANCEL_REQUEST_MARKER }],
+    },
+    orderBy: { startDate: "asc" },
+  });
+
+  const rows: VacationDayRow[] = pendingAbsences.map((a) => ({
+    id: a.id,
+    employeeId: a.employeeId,
+    employeeName: nameOf.get(a.employeeId) ?? "Colaborador",
+    date: a.startDate,
+    status: a.status,
+    reason: a.reason,
+  }));
+  const periods = groupIntoPeriods(rows);
+
+  let approved = 0;
+  const failed: { label: string; error: string }[] = [];
+  const emptyFormData = new FormData();
+  for (const period of periods) {
+    const result = await decideVacationPeriod(period.absenceIds, "APPROVED", emptyFormData);
+    const label = `${period.employeeName} — ${period.startDate.toLocaleDateString("pt-PT")}`;
+    if (result.error) {
+      failed.push({ label, error: result.error });
+    } else {
+      approved++;
+    }
+  }
+
+  revalidateFerias();
+  return { approved, failed };
 }
 
 // RH edita o total de dias de férias do ano de um colaborador. Só o total é

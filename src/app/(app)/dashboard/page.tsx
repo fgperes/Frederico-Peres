@@ -10,6 +10,9 @@ import { getVisibleNews } from "@/lib/news";
 import { getTodaysAnniversaries, getMyAlreadyCommentedKeys, getUpcomingAbsences } from "@/lib/anniversaries";
 import { getModuleSubscription } from "@/lib/subscriptions";
 import { loadColaboradorDashboardData } from "./colaborador-data";
+import { ApproveAllButton } from "./approve-all-button";
+import { approveAllVacationPeriods } from "../ferias/actions";
+import { approveAllPendingAbsences } from "../ausencias/actions";
 import { AnniversaryWidget } from "./anniversary-widget";
 import { MonthlyAnniversariesList, type MonthlyAnniversaryEntry } from "./monthly-anniversaries";
 import Link from "next/link";
@@ -409,12 +412,29 @@ function PendingActionsPanel({ data }: { data: Awaited<ReturnType<typeof loadMan
     count: number;
     href: string;
     color: keyof typeof PENDING_BADGE_COLORS;
+    bulkAction?: () => ReturnType<typeof approveAllVacationPeriods>;
   }[] = [];
   if (data.canFerias && data.pendingFerias > 0) {
-    items.push({ key: "ferias", label: "Férias pendentes", hint: "aguardam aprovação", count: data.pendingFerias, href: "/ferias/aprovacoes", color: "blue" });
+    items.push({
+      key: "ferias",
+      label: "Férias pendentes",
+      hint: "aguardam aprovação",
+      count: data.pendingFerias,
+      href: "/ferias/aprovacoes",
+      color: "blue",
+      bulkAction: approveAllVacationPeriods,
+    });
   }
   if (data.canAusencias && data.pendingAusencias > 0) {
-    items.push({ key: "ausencias", label: "Ausências pendentes", hint: "aguardam aprovação", count: data.pendingAusencias, href: "/ausencias", color: "amber" });
+    items.push({
+      key: "ausencias",
+      label: "Ausências pendentes",
+      hint: "aguardam aprovação",
+      count: data.pendingAusencias,
+      href: "/ausencias",
+      color: "amber",
+      bulkAction: approveAllPendingAbsences,
+    });
   }
   if (data.canPicagens && data.openDeviations > 0) {
     items.push({ key: "picagens", label: "Desvios de picagem por rever", hint: "últimos 7 dias", count: data.openDeviations, href: "/picagens/execucao", color: "rose" });
@@ -448,9 +468,12 @@ function PendingActionsPanel({ data }: { data: Awaited<ReturnType<typeof loadMan
               <div className="text-sm font-medium text-stone-900 dark:text-stone-100">{item.label}</div>
               <div className="text-xs text-stone-500 dark:text-stone-400">{item.hint}</div>
             </div>
-            <LinkButton href={item.href} variant="secondary">
-              Rever
-            </LinkButton>
+            <div className="flex shrink-0 items-center gap-2">
+              {item.bulkAction && <ApproveAllButton action={item.bulkAction} itemLabel={item.label.toLowerCase()} />}
+              <LinkButton href={item.href} variant="secondary">
+                Rever
+              </LinkButton>
+            </div>
           </li>
         ))}
       </ul>

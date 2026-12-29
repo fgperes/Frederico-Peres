@@ -258,6 +258,48 @@ export async function decideAbsence(
   }
 }
 
+// "Aprovar tudo" — aprova todos os pedidos de ausência pendentes (não
+// férias) no âmbito do utilizador atual, chamando decideAbsence pedido a
+// pedido, tal como a aprovação individual na página de Ausências: mesmas
+// permissões, mesmas validações e os mesmos efeitos (saldo, bolsa de
+// horas). Um pedido que falhe não impede os restantes.
+export async function approveAllPendingAbsences(): Promise<{
+  error?: string;
+  approved: number;
+  failed: { label: string; error: string }[];
+}> {
+  const user = await requireUser();
+  if (!canWrite(user.roles, "ausencias")) {
+    return { error: "Sem permissão para gerir ausências.", approved: 0, failed: [] };
+  }
+
+  const scope = await employeeScopeWhere(user);
+  const scopedEmployees = await prisma.employee.findMany({ where: scope });
+  const scopedIds = scopedEmployees.map((e) => e.id);
+  const nameOf = new Map(scopedEmployees.map((e) => [e.id, `${e.firstName} ${e.lastName}`]));
+
+  const pendingApprovals = await prisma.absence.findMany({
+    where: { employeeId: { in: scopedIds }, status: "PENDING", absenceType: { isVacation: false } },
+    orderBy: { startDate: "asc" },
+  });
+
+  let approved = 0;
+  const failed: { label: string; error: string }[] = [];
+  const emptyFormData = new FormData();
+  for (const absence of pendingApprovals) {
+    const result = await decideAbsence(absence.id, "APPROVED", emptyFormData);
+    const label = `${nameOf.get(absence.employeeId) ?? "Colaborador"} — ${absence.startDate.toLocaleDateString("pt-PT")}`;
+    if (result.error) {
+      failed.push({ label, error: result.error });
+    } else {
+      approved++;
+    }
+  }
+
+  revalidatePath("/ausencias");
+  return { approved, failed };
+}
+
 export async function cancelAbsence(
   absenceId: string,
   overrideUser?: Awaited<ReturnType<typeof requireUser>>
