@@ -12,7 +12,7 @@ import {
   addWeeksIso,
   addMonthsIso,
 } from "@/lib/dates";
-import { PageHeader, Card, Badge } from "@/components/ui";
+import { PageHeader, Badge } from "@/components/ui";
 import { SendScheduleButton } from "./send-schedule-button";
 import { GenerateToolbar } from "./generate-toolbar";
 import { ScheduleGrid } from "./schedule-grid";
@@ -29,7 +29,7 @@ import { getDocumentBranding } from "@/lib/document-branding";
 import { getHolidaysInRange, isHolidayForMunicipality } from "@/lib/holidays";
 import Link from "next/link";
 import type { Prisma } from "@prisma/client";
-import { CalendarRange, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { CollapsibleLegend } from "./collapsible-legend";
 import { PrintScheduleButton } from "./print-schedule-button";
 import { PeriodSummary } from "./period-summary";
@@ -112,32 +112,42 @@ export default async function EscalasPage({
 
   const filterQuery = buildFilterQuery(filterDepartmentIds, filterTeamIds, filterEmployeeIds);
 
+  const periodLabel =
+    view === "month"
+      ? getMonthStart(params.month).toLocaleDateString("pt-PT", { month: "long", year: "numeric" })
+      : (() => {
+          const weekStart = getWeekStart(params.week);
+          const weekDays = getWeekDays(weekStart);
+          return `${weekStart.toLocaleDateString("pt-PT")} a ${weekDays[6].toLocaleDateString("pt-PT")}`;
+        })();
+
   return (
     <div>
       <PageHeader
-        icon={CalendarRange}
         title="Escalas"
-        description="Geração, publicação e consulta de escalas, por semana ou por mês."
+        description={`${periodLabel} · ${filterSubtitle(filterDepartmentIds, filterTeamIds, departments, teams)}`}
       />
 
-      <Card className="mb-6 bg-gradient-to-br from-white to-stone-50 dark:from-stone-900 dark:to-stone-950">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <ScheduleFilterPanel
-            departments={departments}
-            teams={teams}
-            employees={allEmployees.map((e) => ({ id: e.id, name: `${e.firstName} ${e.lastName}`, departmentId: e.departmentId, teamId: e.teamId }))}
-            initialDepartmentIds={filterDepartmentIds}
-            initialTeamIds={filterTeamIds}
-            initialEmployeeIds={filterEmployeeIds}
-            basePath="/escalas"
-            view={view}
-            week={params.week}
-            month={params.month}
-          />
-
-          <EscalasNavPills active={view} filterQuery={filterQuery} />
+      {/* Uma só barra: navegação de vista + filtro + exportação + legenda —
+          tal como no design, em vez de espalhado por vários cartões. */}
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <EscalasNavPills active={view} filterQuery={filterQuery} />
+        <ScheduleFilterPanel
+          departments={departments}
+          teams={teams}
+          employees={allEmployees.map((e) => ({ id: e.id, name: `${e.firstName} ${e.lastName}`, departmentId: e.departmentId, teamId: e.teamId }))}
+          initialDepartmentIds={filterDepartmentIds}
+          initialTeamIds={filterTeamIds}
+          initialEmployeeIds={filterEmployeeIds}
+          basePath="/escalas"
+          view={view}
+          week={params.week}
+          month={params.month}
+        />
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <StatusLegend />
         </div>
-      </Card>
+      </div>
 
       {canEdit && (
         <GenerateToolbar
@@ -512,7 +522,7 @@ async function WeekView({
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-3">
           <PeriodNav
             prevHref={`/escalas?view=week&week=${prevWeek}&${filterQuery}`}
@@ -537,7 +547,6 @@ async function WeekView({
         </div>
       </div>
 
-      <StatusLegend />
       <ScheduleAlertsBanner alerts={alerts} />
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
         <div className="min-w-0 flex-1">
@@ -629,7 +638,7 @@ async function MonthView({
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-3">
           <PeriodNav
             prevHref={`/escalas?view=month&month=${prevMonth}&${filterQuery}`}
@@ -655,7 +664,6 @@ async function MonthView({
         </div>
       </div>
 
-      <StatusLegend />
       <ScheduleAlertsBanner alerts={alerts} />
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
         <div className="min-w-0 flex-1">

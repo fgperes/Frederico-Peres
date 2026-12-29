@@ -32,7 +32,6 @@ function setSidebarCollapsed(collapsed: boolean) {
 export function Nav({
   roles,
   name,
-  email,
   avatarKey,
   avatarImage,
 }: {
@@ -108,10 +107,10 @@ export function Nav({
           </button>
         </div>
 
-        <nav className="flex-1 space-y-4 overflow-y-auto overflow-x-hidden px-3 py-4">
+        <nav className="flex-1 space-y-3 overflow-y-auto overflow-x-hidden px-3 py-3">
           {visibleGroups.map((group) => (
             <div key={group.label}>
-              <p className="mb-1 px-3 text-[10px] font-semibold uppercase tracking-wider text-stone-400 dark:text-stone-600 lg:sidebar-collapsed:hidden">
+              <p className="mb-0.5 px-3 text-[10px] font-semibold uppercase tracking-wider text-stone-400 dark:text-stone-600 lg:sidebar-collapsed:hidden">
                 {group.label}
               </p>
               <div className="space-y-0.5">
@@ -125,7 +124,7 @@ export function Nav({
                       href={item.href}
                       prefetch={false}
                       title={item.label}
-                      className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors lg:sidebar-collapsed:justify-center lg:sidebar-collapsed:px-0 ${
+                      className={`flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors lg:sidebar-collapsed:justify-center lg:sidebar-collapsed:px-0 ${
                         active
                           ? "bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-400"
                           : "text-stone-600 hover:bg-stone-100 hover:text-stone-900 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100"
@@ -141,34 +140,39 @@ export function Nav({
           ))}
         </nav>
 
-        <div className="border-t border-stone-200 p-4 dark:border-stone-800">
-          <div className="mb-3 flex items-center gap-2.5 lg:sidebar-collapsed:justify-center">
-            <AvatarImage avatarKey={avatarKey} avatarImage={avatarImage} name={name} size={36} />
-            <div className="min-w-0 lg:sidebar-collapsed:hidden">
-              <p className="truncate text-sm font-medium text-stone-900 dark:text-stone-100">{name}</p>
-              <p className="truncate text-xs text-stone-500 dark:text-stone-400">{email}</p>
-            </div>
-          </div>
-          <p className="mb-3 truncate text-xs text-stone-500 dark:text-stone-400 lg:sidebar-collapsed:hidden">
-            {roles.map((r) => ROLE_LABELS[r]).join(", ")}
-          </p>
-          <div className="flex gap-2 lg:sidebar-collapsed:flex-col">
+        {/* Rodapé numa só linha: avatar + nome/perfil (liga a /perfil) e,
+            à parte, os botões de Perfil/Sair em ícone — mantém as mesmas
+            duas ações, só mais compactas, tal como no design. */}
+        <div className="border-t border-stone-200 p-3 dark:border-stone-800">
+          <div className="flex items-center gap-2 lg:sidebar-collapsed:flex-col">
             <Link
               href="/perfil"
-              title="Perfil"
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-stone-300 px-2 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800"
+              className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-1 py-1 hover:bg-stone-100 dark:hover:bg-stone-800 lg:sidebar-collapsed:flex-none"
             >
-              <UserRound size={14} />
-              <span className="lg:sidebar-collapsed:hidden">Perfil</span>
+              <AvatarImage avatarKey={avatarKey} avatarImage={avatarImage} name={name} size={32} />
+              <div className="min-w-0 lg:sidebar-collapsed:hidden">
+                <p className="truncate text-sm font-medium text-stone-900 dark:text-stone-100">{name}</p>
+                <p className="truncate text-xs text-stone-500 dark:text-stone-400">
+                  {roles.map((r) => ROLE_LABELS[r]).join(", ")}
+                </p>
+              </div>
             </Link>
-            <button
-              onClick={() => signOut({ callbackUrl: "/login" })}
-              title="Sair"
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-stone-300 px-2 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800"
-            >
-              <LogOut size={14} />
-              <span className="lg:sidebar-collapsed:hidden">Sair</span>
-            </button>
+            <div className="flex shrink-0 items-center gap-1 lg:sidebar-collapsed:hidden">
+              <Link
+                href="/perfil"
+                title="Perfil"
+                className="rounded-md p-1.5 text-stone-500 hover:bg-stone-100 dark:text-stone-400 dark:hover:bg-stone-800"
+              >
+                <UserRound size={15} />
+              </Link>
+              <button
+                onClick={() => signOut({ callbackUrl: "/login" })}
+                title="Sair"
+                className="rounded-md p-1.5 text-stone-500 hover:bg-stone-100 dark:text-stone-400 dark:hover:bg-stone-800"
+              >
+                <LogOut size={15} />
+              </button>
+            </div>
           </div>
         </div>
       </div>

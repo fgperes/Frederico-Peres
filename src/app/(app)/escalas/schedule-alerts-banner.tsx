@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, ChevronDown, Moon, Users2, Clock, CalendarDays, Coffee, type LucideIcon } from "lucide-react";
+import { ChevronDown, Moon, Users2, Clock, CalendarDays, Coffee, type LucideIcon } from "lucide-react";
 import type { ScheduleAlert, ScheduleAlertType } from "@/lib/schedule-alerts";
 
 const TYPE_META: Record<ScheduleAlertType, { label: string; icon: LucideIcon }> = {
@@ -18,8 +18,12 @@ const TYPE_META: Record<ScheduleAlertType, { label: string; icon: LucideIcon }> 
 // escalas/actions.ts); este painel continua a servir para localizar na
 // grelha turnos que ficaram não conformes por outra via (ex.: alteração
 // posterior ao contrato do colaborador, ou geração automática por ciclo).
+// Uma pastilha amarela por tipo de alerta (ex.: "Descanso insuficiente ·
+// Ana Rocha ›"), tal como no design — em vez de um único acordeão "N
+// alertas nesta vista". Cada pastilha expande, s pedido, a lista completa
+// desse tipo (mesma informação que já existia, só reorganizada).
 export function ScheduleAlertsBanner({ alerts }: { alerts: ScheduleAlert[] }) {
-  const [open, setOpen] = useState(false);
+  const [openType, setOpenType] = useState<ScheduleAlertType | null>(null);
   if (alerts.length === 0) return null;
 
   const grouped = new Map<ScheduleAlertType, ScheduleAlert[]>();
@@ -30,35 +34,37 @@ export function ScheduleAlertsBanner({ alerts }: { alerts: ScheduleAlert[] }) {
   }
 
   return (
-    <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 dark:border-amber-500/30 dark:bg-amber-500/10">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center justify-between gap-2 px-4 py-2.5 text-left text-sm font-medium text-amber-800 dark:text-amber-400"
-      >
-        <span className="flex items-center gap-2">
-          <AlertTriangle size={15} /> {alerts.length} alerta{alerts.length > 1 ? "s" : ""} nesta vista
-        </span>
-        <ChevronDown size={14} className={`transition-transform ${open ? "rotate-180" : ""}`} />
-      </button>
-      {open && (
-        <div className="space-y-3 border-t border-amber-200 px-4 py-3 dark:border-amber-500/30">
-          {[...grouped.entries()].map(([type, items]) => {
-            const meta = TYPE_META[type];
-            const Icon = meta.icon;
-            return (
-              <div key={type}>
-                <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-400">
-                  <Icon size={12} /> {meta.label} ({items.length})
-                </p>
-                <ul className="list-disc space-y-0.5 pl-5 text-xs text-amber-800 dark:text-amber-300">
-                  {items.map((a, i) => (
-                    <li key={i}>{a.message}</li>
-                  ))}
-                </ul>
-              </div>
-            );
-          })}
+    <div className="mb-4">
+      <div className="flex flex-wrap gap-2">
+        {[...grouped.entries()].map(([type, items]) => {
+          const meta = TYPE_META[type];
+          const Icon = meta.icon;
+          const isOpen = openType === type;
+          const firstExample = items[0]?.employeeName;
+          return (
+            <button
+              key={type}
+              type="button"
+              onClick={() => setOpenType(isOpen ? null : type)}
+              className="flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-400"
+            >
+              <Icon size={12} />
+              {meta.label}
+              <span className="text-amber-600 dark:text-amber-500">
+                · {items.length === 1 && firstExample ? firstExample : items.length}
+              </span>
+              <ChevronDown size={11} className={`transition-transform ${isOpen ? "rotate-180" : ""}`} />
+            </button>
+          );
+        })}
+      </div>
+      {openType && (
+        <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50/60 px-4 py-3 dark:border-amber-500/30 dark:bg-amber-500/5">
+          <ul className="list-disc space-y-0.5 pl-5 text-xs text-amber-800 dark:text-amber-300">
+            {(grouped.get(openType) ?? []).map((a, i) => (
+              <li key={i}>{a.message}</li>
+            ))}
+          </ul>
         </div>
       )}
     </div>

@@ -92,7 +92,7 @@ export function GenerateToolbar({
 
   return (
     <>
-      <div className="mb-6 rounded-2xl border border-stone-200 bg-white p-4 shadow-[0_1px_3px_rgba(28,25,23,0.06)] dark:border-stone-800 dark:bg-stone-900">
+      <div className="mb-3 rounded-lg border border-stone-200 bg-stone-50/60 px-3 py-2 dark:border-stone-800 dark:bg-stone-900/40">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
@@ -106,13 +106,13 @@ export function GenerateToolbar({
 
           <div className="flex flex-wrap gap-2">
             <Button disabled={disabled} onClick={() => setConfirm("generate")}>
-              <Wand2 size={14} /> Gerar
-            </Button>
-            <Button variant="secondary" disabled={disabled} onClick={() => setConfirm("publish")}>
-              <Send size={14} /> Publicar
+              <Wand2 size={14} /> Gerar escalas
             </Button>
             <Button variant="danger" disabled={disabled} onClick={() => setConfirm("delete")}>
-              <Trash2 size={14} /> Eliminar
+              <Trash2 size={14} /> Eliminar escalas
+            </Button>
+            <Button disabled={disabled} onClick={() => setConfirm("publish")}>
+              <Send size={14} /> Publicar escalas
             </Button>
           </div>
         </div>

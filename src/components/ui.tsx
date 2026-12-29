@@ -15,24 +15,20 @@ export function PageHeader({
   icon?: LucideIcon;
   avatar?: ReactNode;
 }) {
+  // O design não mostra um ícone grande junto ao título em nenhum ecrã —
+  // só texto, mais denso. O avatar (usado no Dashboard) mantém-se, por
+  // mostrar a foto real da pessoa, não um ícone decorativo do módulo.
+  void Icon;
   return (
-    <div className="mb-7 flex flex-wrap items-start justify-between gap-4">
+    <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
       <div className="flex items-start gap-3">
-        {avatar ? (
-          <span className="mt-0.5 shrink-0">{avatar}</span>
-        ) : (
-          Icon && (
-            <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-600/10 text-violet-700 dark:bg-violet-500/10 dark:text-violet-400">
-              <Icon size={20} strokeWidth={2} />
-            </span>
-          )
-        )}
+        {avatar && <span className="mt-0.5 shrink-0">{avatar}</span>}
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-stone-900 dark:text-stone-100">
+          <h1 className="text-xl font-semibold tracking-tight text-stone-900 dark:text-stone-100">
             {title}
           </h1>
           {description && (
-            <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">{description}</p>
+            <p className="mt-0.5 text-sm text-stone-500 dark:text-stone-400">{description}</p>
           )}
         </div>
       </div>
