@@ -97,7 +97,11 @@ export function FormacoesPanel({
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-3 dark:border-stone-800">
                 <div className="flex items-center gap-1.5 text-xs text-stone-500 dark:text-stone-400">
                   <Users size={13} />
-                  {t.enrolledNames.length === 0 ? "Sem colaboradores inscritos" : t.enrolledNames.join(", ")}
+                  {t.enrolledNames.length === 0
+                    ? "Sem colaboradores inscritos"
+                    : t.enrolledNames.length > 5
+                      ? `${t.enrolledNames.length} participantes — ${t.enrolledNames.slice(0, 5).join(", ")}…`
+                      : `${t.enrolledNames.length} participante(s) — ${t.enrolledNames.join(", ")}`}
                 </div>
                 {canEdit && (
                   <div className="flex gap-2">

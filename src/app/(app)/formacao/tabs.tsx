@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 const TABS = [
   { href: "/formacao/formacoes", label: "Formações" },
   { href: "/formacao/entidades", label: "Entidades de Formação" },
+  { href: "/formacao/formacoes/modalidades", label: "Modalidades" },
 ];
 
 export function FormacaoTabs() {

@@ -4,6 +4,7 @@ import { accessFor, canWrite } from "@/lib/roles";
 import { redirect } from "next/navigation";
 import { PageHeader, Card, Badge, EmptyState } from "@/components/ui";
 import { TrainingModalityModal } from "../modality-modal";
+import { FormacaoTabs } from "../../tabs";
 import { Settings2, Plus, Pencil } from "lucide-react";
 
 export default async function ModalidadesPage() {
@@ -22,6 +23,7 @@ export default async function ModalidadesPage() {
         title="Modalidades de Formação"
         description="Configuração das modalidades disponíveis para associar a uma formação."
       />
+      <FormacaoTabs />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2 p-0">

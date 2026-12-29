@@ -2,7 +2,7 @@ import { requireUser } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { accessFor, canWrite } from "@/lib/roles";
 import { redirect } from "next/navigation";
-import { PageHeader, LinkButton, StatCard } from "@/components/ui";
+import { PageHeader, StatCard } from "@/components/ui";
 import { GraduationCap, Clock, Users, AlertTriangle, CalendarClock } from "lucide-react";
 import { FormacaoTabs } from "../tabs";
 import { FormacoesPanel } from "./formacoes-panel";
@@ -60,15 +60,10 @@ export default async function FormacoesPage() {
       <PageHeader
         icon={GraduationCap}
         title="Formação"
-        description="Registo de formações, cronograma e colaboradores inscritos."
-        action={
-          canEdit ? (
-            <LinkButton href="/formacao/formacoes/modalidades" variant="secondary">
-              Modalidades
-            </LinkButton>
-          ) : undefined
-        }
+        description="Ações de formação, horas por colaborador e entidades formadoras."
       />
+
+      <FormacaoTabs />
 
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Horas de formação (ano)" value={`${totalHoursThisYear}h`} icon={Clock} accent="violet" />
@@ -82,7 +77,6 @@ export default async function FormacoesPage() {
         <StatCard label="Ações agendadas" value={scheduledActions} icon={CalendarClock} accent="emerald" />
       </div>
 
-      <FormacaoTabs />
       <FormacoesPanel
         canEdit={canEdit}
         modalities={modalities.map((m) => ({ id: m.id, code: m.code, description: m.description, active: m.active }))}
