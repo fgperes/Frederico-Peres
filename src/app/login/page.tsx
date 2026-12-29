@@ -74,7 +74,7 @@ function LoginForm() {
 
       {/* Painel de login */}
       <div className="flex flex-1 items-center justify-center bg-stone-50 px-6 py-12 dark:bg-stone-950">
-        <div className="w-full max-w-sm">
+        <div className="w-full max-w-sm rounded-2xl border border-stone-200 bg-white p-8 shadow-[0_1px_3px_rgba(28,25,23,0.06)] dark:border-stone-800 dark:bg-stone-900 dark:shadow-none">
           <div className="mb-8 lg:hidden">
             <div className="mb-3 flex items-center gap-3">
               <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-600 to-indigo-600 text-white shadow-sm shadow-violet-600/30">
