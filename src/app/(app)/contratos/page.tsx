@@ -6,11 +6,12 @@ import { PageHeader, Card, LinkButton, EmptyState } from "@/components/ui";
 import Link from "next/link";
 import { addDays } from "date-fns";
 import { FileSignature } from "lucide-react";
-import { getContractTypeLabels } from "@/lib/contract-types";
+import { getContractTypeLabels, getContractTypes } from "@/lib/contract-types";
 import { ContractProfilesTable } from "./contract-profiles-table";
 import { DownloadContractTemplateButton } from "./download-template-button";
 import { getDocumentBranding } from "@/lib/document-branding";
 import { AssignContractForm } from "./assign-contract-form";
+import { ContractProfileForm } from "./contract-profile-form";
 import { EmployeePicker } from "@/app/(app)/ferias/employee-picker";
 import { redirect } from "next/navigation";
 
@@ -36,7 +37,7 @@ export default async function ContratosPage({
   const employeeIds = scopedEmployees.map((e) => e.id);
 
   const selectedEmployeeId = canEdit ? (params.employeeId ?? "") : "";
-  const [profiles, expiring, contractTypeLabels, branding, departments, teams, activeProfilesForAssign] =
+  const [profiles, expiring, contractTypeLabels, contractTypes, branding, departments, teams, activeProfilesForAssign] =
     await Promise.all([
     prisma.contractProfile.findMany({
       orderBy: { name: "asc" },
@@ -52,6 +53,7 @@ export default async function ContratosPage({
       orderBy: { endDate: "asc" },
     }),
     getContractTypeLabels(),
+    canEdit ? getContractTypes() : Promise.resolve([]),
     getDocumentBranding(),
     prisma.department.findMany({ orderBy: { name: "asc" } }),
     prisma.team.findMany({ orderBy: { name: "asc" } }),
@@ -138,58 +140,61 @@ export default async function ContratosPage({
       </Card>
 
       {canEdit && (
-        <div className="mt-4">
-          <LinkButton href="/contratos/novo">+ Novo Contrato</LinkButton>
+        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <Card>
+            <h2 className="mb-3 text-sm font-semibold text-stone-900 dark:text-stone-100">
+              Novo perfil de contrato
+            </h2>
+            <ContractProfileForm contractTypes={contractTypes} />
+          </Card>
+
+          <Card>
+            <h2 className="mb-3 text-sm font-semibold text-stone-900 dark:text-stone-100">
+              Atribuir contrato a colaborador
+            </h2>
+            <EmployeePicker
+              employees={scopedEmployees.map((e) => ({
+                id: e.id,
+                name: `${e.firstName} ${e.lastName}`,
+                departmentId: e.departmentId,
+                teamId: e.teamId,
+              }))}
+              departments={departments.map((d) => ({ id: d.id, name: d.name }))}
+              teams={teams.map((t) => ({ id: t.id, name: t.name, departmentId: t.departmentId }))}
+              selectedId={selectedEmployeeId}
+              basePath="/contratos"
+              label="Colaborador"
+            />
+
+            {selectedEmployee && (
+              <div className="mt-4">
+                {selectedEmployeeActiveContract && (
+                  <p className="mb-3 text-xs text-stone-500 dark:text-stone-400">
+                    Já tem um contrato ativo — atribuir um novo substitui-o. Para o rescindir sem substituir, use o
+                    separador Contratos na{" "}
+                    <Link href={`/colaboradores/${selectedEmployee.id}/contratos`} className="text-violet-700 hover:underline dark:text-violet-400">
+                      ficha do colaborador
+                    </Link>
+                    .
+                  </p>
+                )}
+                {activeProfilesForAssign.length === 0 ? (
+                  <EmptyState message="Sem contratos ativos disponíveis. Crie um em Novo perfil de contrato." />
+                ) : (
+                  <AssignContractForm
+                    employeeId={selectedEmployee.id}
+                    profiles={activeProfilesForAssign.map((p) => ({
+                      id: p.id,
+                      name: p.name,
+                      contractTypeLabel: contractTypeLabels[p.contractType] ?? p.contractType,
+                      weeklyHours: p.weeklyHours,
+                    }))}
+                  />
+                )}
+              </div>
+            )}
+          </Card>
         </div>
-      )}
-
-      {canEdit && (
-        <Card className="mt-6">
-          <h2 className="mb-3 text-sm font-semibold text-stone-900 dark:text-stone-100">
-            Atribuir contrato a colaborador
-          </h2>
-          <EmployeePicker
-            employees={scopedEmployees.map((e) => ({
-              id: e.id,
-              name: `${e.firstName} ${e.lastName}`,
-              departmentId: e.departmentId,
-              teamId: e.teamId,
-            }))}
-            departments={departments.map((d) => ({ id: d.id, name: d.name }))}
-            teams={teams.map((t) => ({ id: t.id, name: t.name, departmentId: t.departmentId }))}
-            selectedId={selectedEmployeeId}
-            basePath="/contratos"
-            label="Colaborador"
-          />
-
-          {selectedEmployee && (
-            <div className="mt-4">
-              {selectedEmployeeActiveContract && (
-                <p className="mb-3 text-xs text-stone-500 dark:text-stone-400">
-                  Já tem um contrato ativo — atribuir um novo substitui-o. Para o rescindir sem substituir, use o
-                  separador Contratos na{" "}
-                  <Link href={`/colaboradores/${selectedEmployee.id}/contratos`} className="text-violet-700 hover:underline dark:text-violet-400">
-                    ficha do colaborador
-                  </Link>
-                  .
-                </p>
-              )}
-              {activeProfilesForAssign.length === 0 ? (
-                <EmptyState message="Sem contratos ativos disponíveis. Crie um em + Novo Contrato." />
-              ) : (
-                <AssignContractForm
-                  employeeId={selectedEmployee.id}
-                  profiles={activeProfilesForAssign.map((p) => ({
-                    id: p.id,
-                    name: p.name,
-                    contractTypeLabel: contractTypeLabels[p.contractType] ?? p.contractType,
-                    weeklyHours: p.weeklyHours,
-                  }))}
-                />
-              )}
-            </div>
-          )}
-        </Card>
       )}
     </div>
   );
