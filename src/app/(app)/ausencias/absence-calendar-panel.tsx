@@ -2,10 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, CalendarPlus } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { AbsenceCalendar, AbsenceLegend, type AbsenceDayMark } from "./absence-calendar";
 import { AbsenceRequestModal, type AbsenceSummary, type AbsenceTypeOption } from "./absence-request-modal";
-import { Button } from "@/components/ui";
 
 type ViewMode = "month" | "quarter" | "year";
 
@@ -41,11 +40,6 @@ export function AbsenceCalendarPanel({
   function handleDayClick(dateKey: string) {
     if (!interactive) return;
     setAnchorIso(dateKey);
-    setModalOpen(true);
-  }
-
-  function openBlankModal() {
-    setAnchorIso(undefined);
     setModalOpen(true);
   }
 
@@ -103,25 +97,20 @@ export function AbsenceCalendarPanel({
               </button>
             ))}
           </div>
-          {interactive && (
-            <Button onClick={openBlankModal}>
-              <CalendarPlus size={14} /> Marcar ausência
-            </Button>
-          )}
         </div>
       </div>
 
       {interactive && isSelf && (
         <p className="mb-3 text-xs text-stone-500 dark:text-stone-400">
-          Clique em &quot;Marcar ausência&quot; ou diretamente num dia livre do calendário para abrir a
-          modal — escolha o tipo, selecione os dias e anexe um comprovativo se necessário. Clicar num dia
-          já ocupado mostra o detalhe desse pedido.
+          Clique diretamente num dia livre do calendário para abrir o formulário de pedido — escolha o
+          tipo, selecione os dias e anexe um comprovativo se necessário. Clicar num dia já ocupado mostra
+          o detalhe desse pedido.
         </p>
       )}
       {interactive && !isSelf && (
         <p className="mb-3 text-xs text-stone-500 dark:text-stone-400">
-          Clique em &quot;Marcar ausência&quot; ou diretamente num dia livre do calendário para registar
-          uma ausência deste colaborador. Clicar num dia já ocupado mostra o detalhe desse pedido.
+          Clique diretamente num dia livre do calendário para registar uma ausência deste colaborador.
+          Clicar num dia já ocupado mostra o detalhe desse pedido.
         </p>
       )}
 

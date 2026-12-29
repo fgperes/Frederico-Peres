@@ -86,18 +86,6 @@ export default async function PayrollPage({
         }
       />
 
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Colaboradores no âmbito" value={employees.length} icon={Users} accent="violet" />
-        <StatCard label="Recibos gerados" value={generatedCount} icon={FileCheck2} accent="emerald" />
-        <StatCard label="Por gerar" value={pendingCount} icon={Clock3} accent="amber" />
-        <StatCard
-          label="Total líquido do mês"
-          value={`${netTotal.toFixed(2)} €`}
-          icon={Banknote}
-          accent="sky"
-        />
-      </div>
-
       <Card className="mb-6">
         <div className="mb-2 flex items-center justify-between text-sm">
           <span className="font-medium text-stone-900 dark:text-stone-100">Recibos gerados este mês</span>
@@ -112,6 +100,18 @@ export default async function PayrollPage({
           />
         </div>
       </Card>
+
+      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard label="Colaboradores no âmbito" value={employees.length} icon={Users} accent="violet" />
+        <StatCard label="Recibos gerados" value={generatedCount} icon={FileCheck2} accent="emerald" />
+        <StatCard label="Por gerar" value={pendingCount} icon={Clock3} accent="amber" />
+        <StatCard
+          label="Total líquido do mês"
+          value={`${netTotal.toFixed(2)} €`}
+          icon={Banknote}
+          accent="sky"
+        />
+      </div>
 
       {canEdit && (
         <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -218,6 +218,7 @@ export default async function PayrollPage({
               year={year}
               month={month}
               canEdit={canEdit}
+              allMissingIds={employees.filter((e) => !payslipByEmployee.has(e.id)).map((e) => e.id)}
               employees={pagedEmployees.map((e) => {
                 const payslip = payslipByEmployee.get(e.id);
                 return {

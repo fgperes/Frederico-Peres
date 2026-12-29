@@ -35,7 +35,7 @@ export function ContractProfilesTable({ profiles }: { profiles: ContractProfileR
           {profiles.map((p) => (
             <tr key={p.id} className="hover:bg-stone-50 dark:hover:bg-stone-900/40">
               <td className="px-4 py-3">
-                <Link href={`/contratos/${p.id}`} className="font-medium text-violet-700 hover:underline dark:text-violet-400">
+                <Link href={`/contratos/${p.id}`} className="font-medium text-stone-900 hover:underline dark:text-stone-100">
                   {p.name}
                 </Link>
               </td>

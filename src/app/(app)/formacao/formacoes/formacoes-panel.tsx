@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { Fragment, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Users, Trash2, GraduationCap } from "lucide-react";
 import { Card, Badge, Button, EmptyState } from "@/components/ui";
@@ -56,6 +56,7 @@ export function FormacoesPanel({
 }) {
   const [showTrainingModal, setShowTrainingModal] = useState(false);
   const [enrolling, setEnrolling] = useState<TrainingRow | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const router = useRouter();
   const { confirm, dialog: confirmDialog } = useConfirm();
@@ -104,8 +105,10 @@ export function FormacoesPanel({
             <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
               {initialTrainings.map((t) => {
                 const status = trainingStatus(t.firstDate, t.lastDate);
+                const expanded = expandedId === t.id;
                 return (
-                  <tr key={t.id}>
+                  <Fragment key={t.id}>
+                  <tr>
                     <td className="px-4 py-3">
                       <p className="font-medium text-stone-900 dark:text-stone-100">{t.name}</p>
                       {t.description && (
@@ -127,14 +130,20 @@ export function FormacoesPanel({
                       <Badge color="blue">{t.totalHours}h</Badge>
                     </td>
                     <td className="px-4 py-3 text-stone-600 dark:text-stone-300">
-                      <span className="inline-flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setExpandedId(expanded ? null : t.id)}
+                        disabled={t.enrolledNames.length === 0}
+                        className="inline-flex items-center gap-1.5 disabled:cursor-default"
+                      >
                         <Users size={13} />
-                        {t.enrolledNames.length === 0
-                          ? "Sem inscritos"
-                          : t.enrolledNames.length > 3
-                            ? `${t.enrolledNames.length} — ${t.enrolledNames.slice(0, 3).join(", ")}…`
-                            : `${t.enrolledNames.length} — ${t.enrolledNames.join(", ")}`}
-                      </span>
+                        {t.enrolledNames.length}
+                        {t.enrolledNames.length > 0 && (
+                          <span className="text-xs text-violet-700 underline dark:text-violet-400">
+                            {expanded ? "ocultar" : "ver"}
+                          </span>
+                        )}
+                      </button>
                     </td>
                     <td className="px-4 py-3">
                       <Badge color={status.color}>{status.label}</Badge>
@@ -162,6 +171,15 @@ export function FormacoesPanel({
                       </td>
                     )}
                   </tr>
+                  {expanded && (
+                    <tr className="bg-stone-50/60 dark:bg-stone-800/40">
+                      <td colSpan={canEdit ? 8 : 7} className="px-4 py-3 text-xs text-stone-600 dark:text-stone-300">
+                        <span className="font-medium text-stone-700 dark:text-stone-200">Participantes: </span>
+                        {t.enrolledNames.join(", ")}
+                      </td>
+                    </tr>
+                  )}
+                  </Fragment>
                 );
               })}
             </tbody>

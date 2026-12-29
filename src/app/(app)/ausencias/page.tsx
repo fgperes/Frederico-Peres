@@ -329,16 +329,6 @@ export default async function AusenciasPage({
 
         {targetEmployeeId && (
           <div className="space-y-6 lg:col-span-1">
-            <AbsenceRequestModal
-              open
-              employeeId={targetEmployeeId}
-              employeeName={employeeName}
-              year={year}
-              absences={absenceSummaries}
-              absenceTypes={absenceTypeOptions}
-              variant="inline"
-            />
-
             {canManage && (
               <Card>
                 <h2 className="mb-3 text-sm font-semibold text-stone-900 dark:text-stone-100">Resumo por tipo ({year})</h2>
@@ -366,6 +356,16 @@ export default async function AusenciasPage({
                 )}
               </Card>
             )}
+
+            <AbsenceRequestModal
+              open
+              employeeId={targetEmployeeId}
+              employeeName={employeeName}
+              year={year}
+              absences={absenceSummaries}
+              absenceTypes={absenceTypeOptions}
+              variant="inline"
+            />
 
             <Card>
               <h2 className="mb-3 text-sm font-semibold text-stone-900 dark:text-stone-100">

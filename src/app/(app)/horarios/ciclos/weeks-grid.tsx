@@ -3,7 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import { GripVertical, Copy, Trash2, Plus } from "lucide-react";
 import type { ShiftTemplate } from "@prisma/client";
-import { PatternCell } from "./pattern-cell";
+import { PatternCell, shiftLabel } from "./pattern-cell";
 import { addWeek, duplicateWeek, removeWeek, reorderWeeks, savePattern } from "./actions";
 import { WEEKDAY_LABELS } from "@/lib/dates";
 import { useConfirm } from "@/components/confirm-dialog";
@@ -186,7 +186,7 @@ export function WeeksGrid({
                                 : undefined
                             }
                           >
-                            {template?.name ?? "Folga"}
+                            {template ? shiftLabel(template) : "Folga"}
                           </span>
                         );
                       })()

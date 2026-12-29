@@ -45,7 +45,7 @@ function LoginForm() {
   return (
     <div className="flex min-h-screen flex-1">
       {/* Painel de marca */}
-      <div className="relative hidden w-1/2 flex-col justify-between overflow-hidden bg-violet-700 p-12 text-white lg:flex">
+      <div className="relative hidden w-1/2 flex-col justify-between overflow-hidden bg-violet-800 p-12 text-white lg:flex">
         <div className="relative flex items-center gap-3">
           <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15 shadow-lg shadow-black/10 backdrop-blur-sm">
             <LogoMark className="h-8 w-8" />
@@ -59,7 +59,7 @@ function LoginForm() {
         </div>
 
         <div className="relative">
-          <h2 className="max-w-md text-3xl font-semibold leading-tight tracking-tight">
+          <h2 className="max-w-xs text-4xl font-semibold leading-tight tracking-tight">
             Gestão de pessoas, num só sítio.
           </h2>
           <p className="mt-4 max-w-sm text-sm text-violet-100">

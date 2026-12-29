@@ -23,11 +23,13 @@ export function PayrollEmployeeTable({
   year,
   month,
   canEdit,
+  allMissingIds,
 }: {
   employees: EmployeeRow[];
   year: number;
   month: number;
   canEdit: boolean;
+  allMissingIds: string[];
 }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [pending, startTransition] = useTransition();
@@ -36,17 +38,21 @@ export function PayrollEmployeeTable({
 
   const allSelected = employees.length > 0 && selected.size === employees.length;
   const anyAlreadyGenerated = employees.some((e) => selected.has(e.id) && e.hasPayslip);
-  const missingIds = employees.filter((e) => !e.hasPayslip).map((e) => e.id);
 
   function toggleAll(checked: boolean) {
     setSelected(checked ? new Set(employees.map((e) => e.id)) : new Set());
   }
 
-  function selectMissingAndGenerate() {
-    if (missingIds.length === 0) return;
+  async function selectMissingAndGenerate() {
+    if (allMissingIds.length === 0) return;
+    const ok = await confirm(
+      `Vai gerar ${allMissingIds.length} recibo(s) em falta para todo o âmbito filtrado (não apenas esta página). Continuar?`,
+      { confirmLabel: "Gerar recibos", variant: "primary" }
+    );
+    if (!ok) return;
     setResult(null);
     startTransition(async () => {
-      const res = await generatePayslipsBulkAction(missingIds, year, month);
+      const res = await generatePayslipsBulkAction(allMissingIds, year, month);
       setSelected(new Set());
       setResult({ created: res.created ?? 0, failed: res.failed });
     });
@@ -92,14 +98,14 @@ export function PayrollEmployeeTable({
             Selecionar todos ({selected.size} selecionado{selected.size === 1 ? "" : "s"})
           </label>
           <div className="flex items-center gap-2">
-            {missingIds.length > 0 && (
+            {allMissingIds.length > 0 && (
               <button
                 type="button"
                 onClick={selectMissingAndGenerate}
                 disabled={pending}
                 className="rounded-md border border-violet-300 px-3 py-1.5 text-xs font-medium text-violet-700 hover:bg-violet-50 disabled:opacity-50 dark:border-violet-700 dark:text-violet-400 dark:hover:bg-violet-500/10"
               >
-                {pending ? "A gerar..." : `Gerar os ${missingIds.length} recibos em falta`}
+                {pending ? "A gerar..." : `Gerar os ${allMissingIds.length} recibos em falta`}
               </button>
             )}
             <button

@@ -85,7 +85,7 @@ export default async function FormacoesPage() {
         initialTrainings={trainings.map((t) => ({
           id: t.id,
           name: t.name,
-          modalityLabel: `${t.modality.code} — ${t.modality.description}`,
+          modalityLabel: t.modality.description,
           entityName: t.entity?.name ?? null,
           description: t.description,
           totalHours: t.sessions.reduce((sum, s) => sum + s.hours, 0),
