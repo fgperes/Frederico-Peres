@@ -26,19 +26,19 @@ export function ViewAsSwitcher({
 
   if (currentViewAs) {
     return (
-      <div className="flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-1.5 text-sm text-amber-800 ring-1 ring-inset ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-400 dark:ring-amber-500/20">
-        <Eye size={15} />
-        <span>
-          A pré-visualizar como <strong>{currentViewAsLabel ?? currentViewAs}</strong>
+      <div className="flex max-w-[min(70vw,22rem)] items-center gap-2 whitespace-nowrap rounded-lg bg-amber-50 px-3 py-1.5 text-sm text-amber-800 ring-1 ring-inset ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-400 dark:ring-amber-500/20">
+        <Eye size={15} className="shrink-0" />
+        <span className="truncate">
+          A ver como <strong>{currentViewAsLabel ?? currentViewAs}</strong>
         </span>
         <button
           type="button"
           disabled={pending}
           onClick={() => startTransition(() => clearViewAsRole())}
-          className="ml-1 flex items-center gap-1 rounded-md bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900 hover:bg-amber-200 disabled:opacity-60"
+          className="ml-1 flex shrink-0 items-center gap-1 rounded-md bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900 hover:bg-amber-200 disabled:opacity-60"
         >
           <X size={12} />
-          Voltar a Administrador
+          Sair
         </button>
       </div>
     );
