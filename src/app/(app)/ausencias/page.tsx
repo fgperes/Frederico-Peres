@@ -222,6 +222,60 @@ export default async function AusenciasPage({
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
+          {canManage && (
+            <Card>
+              <h2 className="mb-3 text-sm font-semibold text-stone-900 dark:text-stone-100">Pedidos Pendentes de Aprovação</h2>
+              {pendingApprovals.length === 0 ? (
+                <EmptyState message="Sem pedidos pendentes." />
+              ) : (
+                <ul className="divide-y divide-stone-100 text-sm dark:divide-stone-800">
+                  {pendingApprovals.map((a) => {
+                    const overlapCount = pendingApprovals.filter(
+                      (o) =>
+                        o.id !== a.id &&
+                        o.employee.departmentId === a.employee.departmentId &&
+                        o.startDate <= a.endDate &&
+                        o.endDate >= a.startDate
+                    ).length;
+                    return (
+                      <li key={a.id} className="py-3">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <span className="font-medium">
+                              {a.employee.firstName} {a.employee.lastName}
+                            </span>{" "}
+                            — {a.absenceType.name} ({a.days}d)
+                            <div className="text-xs text-stone-500 dark:text-stone-400">
+                              {a.startDate.toLocaleDateString("pt-PT")} — {a.endDate.toLocaleDateString("pt-PT")}
+                              {a.reason && ` · ${a.reason}`}
+                            </div>
+                            {a.documentName && (
+                              <a
+                                href={a.documentData ?? undefined}
+                                download={a.documentName}
+                                className="mt-0.5 inline-block text-xs text-violet-700 underline dark:text-violet-400"
+                              >
+                                Comprovativo: {a.documentName}
+                              </a>
+                            )}
+                            {overlapCount > 1 && (
+                              <p className="mt-1 text-xs text-amber-600">
+                                Atenção: {overlapCount} pedidos sobrepostos no mesmo departamento (AU-06).
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                        <div className="mt-2">
+                          <DecideAbsenceActions absenceId={a.id} />
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </Card>
+          )}
+
           {!targetEmployeeId ? (
             <Card>
               <EmptyState
@@ -250,58 +304,6 @@ export default async function AusenciasPage({
 
           {canManage && (
             <>
-              <Card>
-                <h2 className="mb-3 text-sm font-semibold text-stone-900 dark:text-stone-100">Pedidos Pendentes de Aprovação</h2>
-                {pendingApprovals.length === 0 ? (
-                  <EmptyState message="Sem pedidos pendentes." />
-                ) : (
-                  <ul className="divide-y divide-stone-100 text-sm dark:divide-stone-800">
-                    {pendingApprovals.map((a) => {
-                      const overlapCount = pendingApprovals.filter(
-                        (o) =>
-                          o.id !== a.id &&
-                          o.employee.departmentId === a.employee.departmentId &&
-                          o.startDate <= a.endDate &&
-                          o.endDate >= a.startDate
-                      ).length;
-                      return (
-                        <li key={a.id} className="py-3">
-                          <div className="flex items-center justify-between">
-                            <div>
-                              <span className="font-medium">
-                                {a.employee.firstName} {a.employee.lastName}
-                              </span>{" "}
-                              — {a.absenceType.name} ({a.days}d)
-                              <div className="text-xs text-stone-500 dark:text-stone-400">
-                                {a.startDate.toLocaleDateString("pt-PT")} — {a.endDate.toLocaleDateString("pt-PT")}
-                                {a.reason && ` · ${a.reason}`}
-                              </div>
-                              {a.documentName && (
-                                <a
-                                  href={a.documentData ?? undefined}
-                                  download={a.documentName}
-                                  className="mt-0.5 inline-block text-xs text-violet-700 underline dark:text-violet-400"
-                                >
-                                  Comprovativo: {a.documentName}
-                                </a>
-                              )}
-                              {overlapCount > 1 && (
-                                <p className="mt-1 text-xs text-amber-600">
-                                  Atenção: {overlapCount} pedidos sobrepostos no mesmo departamento (AU-06).
-                                </p>
-                              )}
-                            </div>
-                          </div>
-                          <div className="mt-2">
-                            <DecideAbsenceActions absenceId={a.id} />
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </Card>
-
               <Card>
                 <h2 className="mb-3 text-sm font-semibold text-stone-900 dark:text-stone-100">Calendário de Equipa (mês atual)</h2>
                 {teamCalendar.length === 0 ? (
