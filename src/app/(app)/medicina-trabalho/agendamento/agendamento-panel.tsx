@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Plus, FileCheck2 } from "lucide-react";
 import { Card, Badge, Button, TableScroll, EmptyState } from "@/components/ui";
 import { SchedulingModal } from "../scheduling-modal";
-import { ResultModal } from "../result-modal";
+import { ResultPanel } from "../result-panel";
 import { confirmRealizationAction } from "../actions";
 import { WORK_MEDICINE_STATUS_LABELS, WORK_MEDICINE_RESULT_LABELS } from "@/lib/work-medicine";
 
@@ -60,7 +60,8 @@ export function AgendamentoPanel({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="space-y-4 lg:col-span-2">
       {canEdit && (
         <div className="flex justify-end">
           <Button onClick={() => setShowNew(true)}>
@@ -194,14 +195,19 @@ export function AgendamentoPanel({
           initialTime={new Date(rescheduling.scheduledAt).toTimeString().slice(0, 5)}
         />
       )}
+      </div>
 
       {canEdit && closing && (
-        <ResultModal
-          open={true}
-          onClose={() => setClosing(null)}
-          appointmentId={closing.id}
-          employeeId={closing.employeeId}
-        />
+        <div className="lg:col-span-1">
+          <div className="lg:sticky lg:top-6">
+            <ResultPanel
+              onClose={() => setClosing(null)}
+              employeeName={closing.employeeName}
+              appointmentId={closing.id}
+              employeeId={closing.employeeId}
+            />
+          </div>
+        </div>
       )}
     </div>
   );
