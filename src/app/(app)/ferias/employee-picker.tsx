@@ -17,12 +17,14 @@ export function EmployeePicker({
   teams,
   selectedId,
   basePath = "/ferias",
+  label = "A ver o calendário de",
 }: {
   employees: PickerEmployee[];
   departments: PickerDepartment[];
   teams: PickerTeam[];
   selectedId: string;
   basePath?: string;
+  label?: string;
 }) {
   const router = useRouter();
   const selected = employees.find((e) => e.id === selectedId) ?? null;
@@ -67,7 +69,7 @@ export function EmployeePicker({
 
   return (
     <div ref={rootRef} className="relative max-w-sm">
-      <label className="mb-1 block text-xs font-medium text-stone-600 dark:text-stone-400">A ver o calendário de</label>
+      <label className="mb-1 block text-xs font-medium text-stone-600 dark:text-stone-400">{label}</label>
       <div className="relative">
         <input
           type="text"
