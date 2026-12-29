@@ -99,7 +99,7 @@ export default async function RelatoriosPage({
         }
       />
 
-      <Card className="mb-6">
+      <div className="mb-6">
         <ReportFiltersForm
           reportDefinitions={REPORT_DEFINITIONS}
           defaultReportKey={reportKey}
@@ -116,15 +116,15 @@ export default async function RelatoriosPage({
           initialSelectedEmployees={Array.from(selectedEmployees)}
           exportHref={`/api/reports?${exportParams.toString()}`}
         />
-      </Card>
+      </div>
 
-      <Card className="mb-6">
+      <div className="mb-6">
         <ReportShortcuts
           reportDefinitions={REPORT_DEFINITIONS}
           selectedKey={reportKey}
           baseParams={exportParams.toString()}
         />
-      </Card>
+      </div>
 
       <Card>
         <div className="mb-3 flex items-center justify-between">

@@ -188,7 +188,7 @@ export function EmployeeTreeFilter({
       : `${selected.size} colaborador${selected.size > 1 ? "es" : ""} selecionado${selected.size > 1 ? "s" : ""}`;
 
   return (
-    <div ref={containerRef} className="relative w-full max-w-md">
+    <div ref={containerRef} className="relative w-56 shrink-0">
       <input type="hidden" name={fieldName} value={Array.from(selected).join(",")} />
       <button
         type="button"

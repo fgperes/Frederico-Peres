@@ -38,7 +38,7 @@ export function ReportShortcuts({
   }, [reportDefinitions, query]);
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       <div>
         <label htmlFor="report-search" className="sr-only">
           Pesquisar relatório
@@ -59,7 +59,7 @@ export function ReportShortcuts({
             <h3 className="text-xs font-semibold uppercase tracking-wide text-stone-500 dark:text-stone-400">
               {category}
             </h3>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
               {items.map((item) => (
                 <Link
                   key={item.key}
