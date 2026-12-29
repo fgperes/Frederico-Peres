@@ -16,6 +16,8 @@ import { approveAllVacationPeriods } from "../ferias/actions";
 import { approveAllPendingAbsences } from "../ausencias/actions";
 import { AnniversaryWidget } from "./anniversary-widget";
 import { MonthlyAnniversariesList, type MonthlyAnniversaryEntry } from "./monthly-anniversaries";
+import { NewsComposer } from "@/components/topbar/news-composer";
+import { ROLES } from "@/lib/roles";
 import Link from "next/link";
 import { addDays } from "date-fns";
 import {
@@ -133,7 +135,7 @@ export default async function DashboardPage() {
         )
       )}
 
-      <NewsSection roles={user.roles} />
+      <NewsSection roles={user.roles} canPublishNews={user.canPublishNews} />
 
       {managementData ? (
         <ManagementDashboardBody data={managementData} currentEmployeeId={user.employeeId} />
@@ -312,16 +314,24 @@ function AbsencesCard({
   );
 }
 
-async function NewsSection({ roles }: { roles: string[] }) {
+async function NewsSection({ roles, canPublishNews }: { roles: string[]; canPublishNews: boolean }) {
   const news = await getVisibleNews(roles);
-  if (news.length === 0) return null;
+  if (news.length === 0 && !canPublishNews) return null;
 
   return (
     <Card className="mb-8">
-      <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-stone-900 dark:text-stone-100">
-        <Megaphone size={16} className="text-stone-500 dark:text-stone-400" />
-        Notícias
-      </h2>
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-stone-900 dark:text-stone-100">
+          <Megaphone size={16} className="text-stone-500 dark:text-stone-400" />
+          Notícias e atividade
+        </h2>
+        {canPublishNews && (
+          <NewsComposer roles={ROLES.map((key) => ({ key, label: ROLE_LABELS[key] }))} labeled />
+        )}
+      </div>
+      {news.length === 0 ? (
+        <p className="text-sm text-stone-500 dark:text-stone-400">Sem notícias publicadas.</p>
+      ) : (
       <ul className="divide-y divide-stone-100 dark:divide-stone-800">
         {news.map((n) => (
           <li key={n.id} className="py-3 first:pt-0 last:pb-0">
@@ -337,6 +347,7 @@ async function NewsSection({ roles }: { roles: string[] }) {
           </li>
         ))}
       </ul>
+      )}
     </Card>
   );
 }
@@ -478,9 +489,11 @@ async function loadManagementDashboardData(user: Awaited<ReturnType<typeof requi
     .sort((a, b) => b.count - a.count);
   const maxDeptCount = Math.max(1, ...deptBars.map((d) => d.count));
 
+  // Exclui o próprio dia de hoje: já aparece no cartão "Aniversários" acima —
+  // esta lista mensal é só o complemento (antes e depois de hoje), sem repetir.
   const monthlyEntries: MonthlyAnniversaryEntry[] = [
     ...teamEmployees
-      .filter((e) => e.birthDate && e.birthDate.getUTCMonth() === currentMonth)
+      .filter((e) => e.birthDate && e.birthDate.getUTCMonth() === currentMonth && e.birthDate.getUTCDate() !== today.getUTCDate())
       .map((e) => ({
         employeeId: e.id,
         firstName: e.firstName,
@@ -492,7 +505,11 @@ async function loadManagementDashboardData(user: Awaited<ReturnType<typeof requi
       })),
     ...teamEmployees
       .filter(
-        (e) => e.hireDate && e.hireDate.getUTCMonth() === currentMonth && e.hireDate.getUTCFullYear() < today.getUTCFullYear()
+        (e) =>
+          e.hireDate &&
+          e.hireDate.getUTCMonth() === currentMonth &&
+          e.hireDate.getUTCFullYear() < today.getUTCFullYear() &&
+          e.hireDate.getUTCDate() !== today.getUTCDate()
       )
       .map((e) => ({
         employeeId: e.id,
@@ -711,12 +728,17 @@ function ManagementDashboardBody({
     <>
       {data.teamRoster.length > 0 && (
         <Card className="mb-8">
-          <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-stone-900 dark:text-stone-100">
-            <Users size={16} className="text-stone-500 dark:text-stone-400" />
-            A minha equipa
-          </h2>
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-stone-900 dark:text-stone-100">
+              <Users size={16} className="text-stone-500 dark:text-stone-400" />
+              A minha equipa <span className="font-normal text-stone-400 dark:text-stone-500">· {data.teamRoster.length}</span>
+            </h2>
+            <Link href="/colaboradores" className="text-xs font-medium text-violet-700 hover:underline dark:text-violet-400">
+              Ver todos
+            </Link>
+          </div>
           <ul className="divide-y divide-stone-100 dark:divide-stone-800">
-            {data.teamRoster.map((member) => (
+            {data.teamRoster.slice(0, 10).map((member) => (
               <li key={member.id} className="flex items-center justify-between gap-3 py-2 text-sm">
                 <Link
                   href={`/colaboradores/${member.id}`}

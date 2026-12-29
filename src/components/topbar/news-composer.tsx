@@ -14,7 +14,15 @@ const FONT_SIZES = [
   { label: "Muito grande", value: "6" },
 ];
 
-export function NewsComposer({ roles }: { roles: { key: string; label: string }[] }) {
+export function NewsComposer({
+  roles,
+  labeled,
+}: {
+  roles: { key: string; label: string }[];
+  // No topbar mostra-se só o ícone; no Dashboard (design mostra o botão
+  // "Nova publicação" por extenso) mostra-se com texto.
+  labeled?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const [targetAll, setTargetAll] = useState(true);
   const [showEmoji, setShowEmoji] = useState(false);
@@ -53,14 +61,25 @@ export function NewsComposer({ roles }: { roles: { key: string; label: string }[
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        title="Publicar notícia"
-        className="flex h-9 w-9 items-center justify-center rounded-md text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800"
-      >
-        <Megaphone size={18} />
-      </button>
+      {labeled ? (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="flex shrink-0 items-center gap-1.5 rounded-md bg-violet-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-violet-700"
+        >
+          <Megaphone size={14} />
+          Nova publicação
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          title="Publicar notícia"
+          className="flex h-9 w-9 items-center justify-center rounded-md text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800"
+        >
+          <Megaphone size={18} />
+        </button>
+      )}
 
       <Modal open={open} onClose={() => setOpen(false)} title="Nova Notícia" widthClassName="max-w-xl">
         <form ref={formRef} action={formAction} className="space-y-4">
