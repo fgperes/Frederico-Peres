@@ -34,6 +34,67 @@ type TimeClockEntryWithEmployee = Prisma.TimeClockEntryGetPayload<{
   include: { employee: true };
 }>;
 
+type DailyRow = {
+  employeeId: string;
+  employeeName: string;
+  date: string;
+  entrada: string;
+  refeicao: string;
+  saida: string;
+  origem: string;
+  deviations: { label: string; status: string | null }[];
+  justificacoes: string[];
+};
+
+const TIMEZONE = "Europe/Lisbon";
+
+function formatTimeOnly(date: Date): string {
+  return date.toLocaleTimeString("pt-PT", { timeZone: TIMEZONE, hour: "2-digit", minute: "2-digit" });
+}
+
+function formatDateOnly(date: Date): string {
+  return date.toLocaleDateString("pt-PT", { timeZone: TIMEZONE });
+}
+
+function buildDailyRows(entries: TimeClockEntryWithEmployee[]): DailyRow[] {
+  const groups = new Map<string, TimeClockEntryWithEmployee[]>();
+  for (const entry of entries) {
+    const key = `${entry.employeeId}__${formatDateOnly(entry.timestamp)}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key)!.push(entry);
+  }
+
+  return Array.from(groups.values())
+    .map((dayEntries) => {
+      const sorted = [...dayEntries].sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
+      const byType = (type: string) => sorted.find((e) => e.type === type);
+      const first = sorted[0];
+      const breakStart = byType("BREAK_START");
+      const breakEnd = byType("BREAK_END");
+      const refeicao =
+        breakStart && breakEnd
+          ? `${formatTimeOnly(breakStart.timestamp)}–${formatTimeOnly(breakEnd.timestamp)}`
+          : breakStart
+            ? `${formatTimeOnly(breakStart.timestamp)}–`
+            : "—";
+
+      return {
+        employeeId: first.employeeId,
+        employeeName: `${first.employee.firstName} ${first.employee.lastName}`,
+        date: formatDateOnly(first.timestamp),
+        entrada: byType("CLOCK_IN") ? formatTimeOnly(byType("CLOCK_IN")!.timestamp) : "—",
+        refeicao,
+        saida: byType("CLOCK_OUT") ? formatTimeOnly(byType("CLOCK_OUT")!.timestamp) : "—",
+        origem: first.terminalType ? (TERMINAL_LABELS[first.terminalType] ?? first.terminalType) : "—",
+        deviations: sorted
+          .filter((e) => e.hasDeviation)
+          .map((e) => ({ label: e.deviationType ?? "Desvio", status: e.justificationStatus })),
+        justificacoes: sorted.filter((e) => e.justification).map((e) => e.justification!),
+      };
+    })
+    .sort((a, b) => a.employeeName.localeCompare(b.employeeName) || b.date.localeCompare(a.date));
+}
+
 export default async function PicagensPage() {
   const user = await requireUser();
   const canEdit = canWrite(user.roles, "picagens");
@@ -63,6 +124,7 @@ export default async function PicagensPage() {
 
   let deviationQueue: TimeClockEntryWithEmployee[] = [];
   let weeklyReport: { name: string; worked: number; contracted: number }[] = [];
+  let dailyRows: DailyRow[] = [];
 
   if (canEdit) {
     const scopedEmployees = await prisma.employee.findMany({ where: scope });
@@ -91,6 +153,19 @@ export default async function PicagensPage() {
         contracted: e.weeklyHours,
       };
     });
+
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+    const todayEnd = new Date();
+    todayEnd.setHours(23, 59, 59, 999);
+
+    const todayEntries = await prisma.timeClockEntry.findMany({
+      where: { employeeId: { in: scopedIds }, timestamp: { gte: todayStart, lte: todayEnd } },
+      include: { employee: true },
+      orderBy: { timestamp: "asc" },
+    });
+
+    dailyRows = buildDailyRows(todayEntries);
   }
 
   return (
@@ -163,6 +238,63 @@ export default async function PicagensPage() {
 
       {canEdit && (
         <>
+          <Card className="mb-6">
+            <h2 className="mb-3 text-sm font-semibold text-stone-900 dark:text-stone-100">
+              Picagens de Hoje
+            </h2>
+            {dailyRows.length === 0 ? (
+              <EmptyState message="Sem registos de ponto hoje." />
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[720px] text-left text-sm">
+                  <thead className="border-b border-stone-200 bg-stone-50/60 text-xs uppercase tracking-wide text-stone-500 dark:text-stone-400 dark:border-stone-800">
+                    <tr>
+                      <th className="py-2">Colaborador</th>
+                      <th className="py-2">Data</th>
+                      <th className="py-2">Entrada</th>
+                      <th className="py-2">Refeição</th>
+                      <th className="py-2">Saída</th>
+                      <th className="py-2">Origem</th>
+                      <th className="py-2">Desvio</th>
+                      <th className="py-2">Justificação</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
+                    {dailyRows.map((row) => (
+                      <tr key={`${row.employeeId}-${row.date}`}>
+                        <td className="py-2">{row.employeeName}</td>
+                        <td className="py-2">{row.date}</td>
+                        <td className="py-2">{row.entrada}</td>
+                        <td className="py-2">{row.refeicao}</td>
+                        <td className="py-2">{row.saida}</td>
+                        <td className="py-2">{row.origem}</td>
+                        <td className="py-2">
+                          {row.deviations.length === 0 ? (
+                            "—"
+                          ) : (
+                            <div className="flex flex-wrap gap-1">
+                              {row.deviations.map((d, i) => (
+                                <Badge
+                                  key={i}
+                                  color={d.status === "APPROVED" ? "green" : d.status === "REJECTED" ? "red" : "amber"}
+                                >
+                                  {d.label}
+                                </Badge>
+                              ))}
+                            </div>
+                          )}
+                        </td>
+                        <td className="py-2">
+                          {row.justificacoes.length === 0 ? "—" : row.justificacoes.join("; ")}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
+
           <Card className="mb-6">
             <h2 className="mb-3 text-sm font-semibold text-stone-900 dark:text-stone-100">
               Desvios por Aprovar
