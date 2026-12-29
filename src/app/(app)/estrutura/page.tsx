@@ -81,7 +81,7 @@ export default async function EstruturaPage() {
               />
               <button
                 type="submit"
-                className="rounded-md bg-stone-800 px-3 py-1.5 text-sm font-medium text-white hover:bg-stone-900 dark:bg-violet-600 dark:hover:bg-violet-700"
+                className="rounded-md bg-violet-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-violet-700"
               >
                 Adicionar
               </button>
@@ -148,7 +148,7 @@ export default async function EstruturaPage() {
               </select>
               <button
                 type="submit"
-                className="w-full rounded-md bg-stone-800 px-3 py-1.5 text-sm font-medium text-white hover:bg-stone-900 dark:bg-violet-600 dark:hover:bg-violet-700"
+                className="w-full rounded-md bg-violet-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-violet-700"
               >
                 Adicionar
               </button>
@@ -202,7 +202,7 @@ export default async function EstruturaPage() {
               <LocationAddressFields />
               <button
                 type="submit"
-                className="w-full rounded-md bg-stone-800 px-3 py-1.5 text-sm font-medium text-white hover:bg-stone-900 dark:bg-violet-600 dark:hover:bg-violet-700"
+                className="w-full rounded-md bg-violet-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-violet-700"
               >
                 Adicionar
               </button>

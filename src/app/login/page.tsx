@@ -3,7 +3,7 @@
 import { Suspense, useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Mail, Lock, ArrowRight, Users, CalendarClock, Fingerprint, Building2 } from "lucide-react";
+import { Mail, Lock, ArrowRight } from "lucide-react";
 import { LogoMark, PeopleWordmark } from "@/components/brand/logo";
 
 function LoginForm() {
@@ -11,7 +11,6 @@ function LoginForm() {
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get("callbackUrl") || "/dashboard";
 
-  const [company, setCompany] = useState("people4people");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -46,9 +45,7 @@ function LoginForm() {
   return (
     <div className="flex min-h-screen flex-1">
       {/* Painel de marca */}
-      <div className="relative hidden w-1/2 flex-col justify-between overflow-hidden bg-gradient-to-br from-violet-700 via-indigo-700 to-violet-900 p-12 text-white lg:flex">
-        <div className="pointer-events-none absolute inset-0 opacity-20 [background-image:radial-gradient(circle_at_20%_20%,white,transparent_35%),radial-gradient(circle_at_80%_70%,white,transparent_35%)]" />
-
+      <div className="relative hidden w-1/2 flex-col justify-between overflow-hidden bg-violet-700 p-12 text-white lg:flex">
         <div className="relative flex items-center gap-3">
           <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15 shadow-lg shadow-black/10 backdrop-blur-sm">
             <LogoMark className="h-8 w-8" />
@@ -62,40 +59,16 @@ function LoginForm() {
         </div>
 
         <div className="relative">
-          <p className="mb-3 text-sm font-medium uppercase tracking-wide text-violet-200/80">
-            Menos processos, mais pessoas.
-          </p>
           <h2 className="max-w-md text-3xl font-semibold leading-tight tracking-tight">
-            Uma só plataforma para gerir pessoas, horários e assiduidade.
+            Gestão de pessoas, num só sítio.
           </h2>
           <p className="mt-4 max-w-sm text-sm text-violet-100">
-            Colaboradores, horários, picagens, ausências e contratos.
+            Colaboradores, horários, picagens, férias, payroll e avaliações — no mesmo sistema.
           </p>
-
-          <div className="mt-8 flex flex-col gap-3 text-sm text-violet-100">
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-7 w-7 items-center justify-center rounded-md bg-white/10">
-                <Users size={14} />
-              </span>
-              Gestão de colaboradores e estrutura organizacional
-            </div>
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-7 w-7 items-center justify-center rounded-md bg-white/10">
-                <CalendarClock size={14} />
-              </span>
-              Horários manuais, cíclicos e preditivos
-            </div>
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-7 w-7 items-center justify-center rounded-md bg-white/10">
-                <Fingerprint size={14} />
-              </span>
-              Picagens, ausências e contratos num só lugar
-            </div>
-          </div>
         </div>
 
         <p className="relative text-xs text-violet-200/70">
-          Software SGRH da people4people
+          SGRH · sgrh.people4people.pt
         </p>
       </div>
 
@@ -120,35 +93,13 @@ function LoginForm() {
           </div>
 
           <h1 className="text-2xl font-semibold tracking-tight text-stone-900 dark:text-stone-100">
-            Bem-vindo de volta
+            Entrar
           </h1>
           <p className="mt-1.5 mb-8 text-sm text-stone-500 dark:text-stone-400">
-            Entre com as suas credenciais para aceder à plataforma.
+            Entre com a sua conta para aceder aos seus dados.
           </p>
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">
-                Empresa
-              </label>
-              <div className="relative">
-                <Building2
-                  size={16}
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-stone-500 dark:text-stone-400"
-                />
-                <input
-                  type="text"
-                  required
-                  value={company}
-                  onChange={(e) => setCompany(e.target.value)}
-                  className="w-full rounded-lg border border-stone-300 py-2.5 pl-9 pr-3 text-sm focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
-                  placeholder="people4people"
-                />
-              </div>
-              <p className="mt-1.5 text-xs text-stone-400 dark:text-stone-500">
-                Identificador da empresa (o domínio de acesso da vossa organização).
-              </p>
-            </div>
             <div>
               <label className="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">
                 Email
@@ -203,6 +154,10 @@ function LoginForm() {
               {loading ? "A entrar..." : "Entrar"}
               {!loading && <ArrowRight size={15} />}
             </button>
+
+            <p className="text-center text-xs text-stone-400 dark:text-stone-500">
+              Esqueceu-se da password? Contacte o administrador do sistema.
+            </p>
           </form>
         </div>
       </div>
