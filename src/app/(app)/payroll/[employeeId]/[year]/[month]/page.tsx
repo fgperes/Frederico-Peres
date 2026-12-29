@@ -57,7 +57,7 @@ export default async function PayslipDetailPage({
   const ytdSocialSecurity = ytdPayslips.reduce((sum, p) => sum + p.socialSecurityEmployee, 0);
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div>
       <PageHeader
         icon={ReceiptText}
         title={`Recibo — ${MONTH_NAMES[month - 1]} de ${year}`}

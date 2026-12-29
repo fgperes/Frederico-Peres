@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { canWrite, canRead } from "@/lib/roles";
 import { employeeScopeWhere } from "@/lib/scope";
 import { PageHeader, Card, Badge, Button, LinkButton } from "@/components/ui";
+import { AvatarImage } from "@/lib/avatars";
 import { ColaboradorTabs } from "./tabs";
 import { FichaBody } from "./ficha-body";
 import { updateEmployee, setEmployeeStatus } from "../actions";
@@ -22,6 +23,7 @@ export default async function ColaboradorDetailPage({
     where: { AND: [{ id }, scope] },
     include: {
       history: { orderBy: { createdAt: "desc" }, take: 10 },
+      user: { select: { avatarKey: true, avatarImage: true } },
     },
   });
 
@@ -49,9 +51,17 @@ export default async function ColaboradorDetailPage({
   );
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div>
       <PageHeader
         icon={User}
+        avatar={
+          <AvatarImage
+            avatarKey={employee.user?.avatarKey}
+            avatarImage={employee.user?.avatarImage}
+            name={`${employee.firstName} ${employee.lastName}`}
+            size={40}
+          />
+        }
         title={`${employee.firstName} ${employee.lastName}`}
         description={
           employee.employeeNumber
@@ -71,7 +81,7 @@ export default async function ColaboradorDetailPage({
             {canEdit && (
               <form action={toggleStatus}>
                 <Button variant="secondary" type="submit">
-                  {employee.status === "ACTIVE" ? "Inativar" : "Reativar"}
+                  {employee.status === "ACTIVE" ? "Desativar" : "Reativar"}
                 </Button>
               </form>
             )}

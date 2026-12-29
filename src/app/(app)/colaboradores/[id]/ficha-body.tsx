@@ -37,11 +37,7 @@ export function FichaBody({
   const [editing, setEditing] = useState(false);
 
   if (!canEdit) {
-    return (
-      <Card>
-        <ReadOnlySummary employee={employee} />
-      </Card>
-    );
+    return <ReadOnlySummary employee={employee} />;
   }
 
   if (editing) {
@@ -59,15 +55,15 @@ export function FichaBody({
   }
 
   return (
-    <Card>
-      <div className="mb-4 flex items-center justify-between">
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
         <h2 className="text-sm font-semibold text-stone-900 dark:text-stone-100">Dados</h2>
         <Button type="button" onClick={() => setEditing(true)}>
           Editar dados
         </Button>
       </div>
       <ReadOnlySummary employee={employee} />
-    </Card>
+    </div>
   );
 }
 
@@ -78,86 +74,84 @@ function ReadOnlySummary({ employee }: { employee: Employee }) {
     employee.idDocumentExpiry < new Date();
 
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <section>
-          <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-stone-400 dark:text-stone-500">
-            Dados profissionais
-          </h3>
-          <dl className="space-y-3 text-sm">
-            <Info label="Número de Colaborador" value={employee.employeeNumber ?? "—"} />
-            <Info label="Função" value={employee.jobTitle} />
-            <Info
-              label="Tipo de vínculo"
-              value={employee.employmentType === "FULL_TIME" ? "Full-time" : "Part-time"}
-            />
-            <Info label="Horas semanais" value={String(employee.weeklyHours)} />
-            <Info
-              label="Data de admissão"
-              value={employee.hireDate ? employee.hireDate.toLocaleDateString("pt-PT") : "—"}
-            />
-            <Info label="Email" value={employee.email} />
-          </dl>
-        </section>
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <Card>
+        <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-stone-400 dark:text-stone-500">
+          Dados profissionais
+        </h3>
+        <dl className="space-y-3 text-sm">
+          <Info label="Número de Colaborador" value={employee.employeeNumber ?? "—"} />
+          <Info label="Função" value={employee.jobTitle} />
+          <Info
+            label="Tipo de vínculo"
+            value={employee.employmentType === "FULL_TIME" ? "Full-time" : "Part-time"}
+          />
+          <Info label="Horas semanais" value={String(employee.weeklyHours)} />
+          <Info
+            label="Data de admissão"
+            value={employee.hireDate ? employee.hireDate.toLocaleDateString("pt-PT") : "—"}
+          />
+          <Info label="Email" value={employee.email} />
+        </dl>
+      </Card>
 
-        <section>
-          <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-stone-400 dark:text-stone-500">
-            Identificação
-          </h3>
-          <dl className="space-y-3 text-sm">
-            <Info
-              label="Documento de identificação"
-              value={
-                employee.idDocumentType
-                  ? ID_DOCUMENT_TYPE_LABELS[employee.idDocumentType as IdDocumentType]
-                  : "—"
-              }
-            />
-            <div>
-              <dt className="text-xs font-medium text-stone-500 dark:text-stone-400">Validade</dt>
-              <dd className="mt-0.5 flex items-center gap-2 text-stone-900 dark:text-stone-100">
-                {employee.idDocumentNoExpiry
-                  ? "Vitalício"
-                  : employee.idDocumentExpiry
-                    ? employee.idDocumentExpiry.toLocaleDateString("pt-PT")
-                    : "—"}
-                {isExpired && <Badge color="red">Caducado</Badge>}
-              </dd>
-            </div>
-            <Info label="Local de emissão" value={employee.idDocumentIssuePlace ?? "—"} />
-            <Info label="Nacionalidade" value={employee.nationality ?? "—"} />
-            <Info
-              label="Habilitações literárias"
-              value={
-                employee.educationLevel
-                  ? EDUCATION_LEVEL_LABELS[employee.educationLevel as EducationLevel]
-                  : "—"
-              }
-            />
-            <Info label="Número de filhos" value={String(employee.childrenCount ?? 0)} />
-          </dl>
-        </section>
+      <Card>
+        <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-stone-400 dark:text-stone-500">
+          Identificação
+        </h3>
+        <dl className="space-y-3 text-sm">
+          <Info
+            label="Documento de identificação"
+            value={
+              employee.idDocumentType
+                ? ID_DOCUMENT_TYPE_LABELS[employee.idDocumentType as IdDocumentType]
+                : "—"
+            }
+          />
+          <div>
+            <dt className="text-xs font-medium text-stone-500 dark:text-stone-400">Validade</dt>
+            <dd className="mt-0.5 flex items-center gap-2 text-stone-900 dark:text-stone-100">
+              {employee.idDocumentNoExpiry
+                ? "Vitalício"
+                : employee.idDocumentExpiry
+                  ? employee.idDocumentExpiry.toLocaleDateString("pt-PT")
+                  : "—"}
+              {isExpired && <Badge color="red">Caducado</Badge>}
+            </dd>
+          </div>
+          <Info label="Local de emissão" value={employee.idDocumentIssuePlace ?? "—"} />
+          <Info label="Nacionalidade" value={employee.nationality ?? "—"} />
+          <Info
+            label="Habilitações literárias"
+            value={
+              employee.educationLevel
+                ? EDUCATION_LEVEL_LABELS[employee.educationLevel as EducationLevel]
+                : "—"
+            }
+          />
+          <Info label="Número de filhos" value={String(employee.childrenCount ?? 0)} />
+        </dl>
+      </Card>
 
-        <section>
-          <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-stone-400 dark:text-stone-500">
-            Contactos
-          </h3>
-          <dl className="space-y-3 text-sm">
-            <Info label="Telemóvel" value={employee.mobilePhone ?? "—"} />
-            <Info label="Telefone" value={employee.phone ?? "—"} />
-            <Info label="Morada" value={employee.address ?? "—"} />
-            <Info label="Localidade" value={employee.locality ?? "—"} />
-            <Info label="Código-postal" value={employee.postalCode ?? "—"} />
-            <Info label="País" value={employee.country ?? "—"} />
-          </dl>
-        </section>
-      </div>
+      <Card>
+        <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-stone-400 dark:text-stone-500">
+          Contactos
+        </h3>
+        <dl className="space-y-3 text-sm">
+          <Info label="Telemóvel" value={employee.mobilePhone ?? "—"} />
+          <Info label="Telefone" value={employee.phone ?? "—"} />
+          <Info label="Morada" value={employee.address ?? "—"} />
+          <Info label="Localidade" value={employee.locality ?? "—"} />
+          <Info label="Código-postal" value={employee.postalCode ?? "—"} />
+          <Info label="País" value={employee.country ?? "—"} />
+        </dl>
+      </Card>
 
-      <div>
+      <Card className="lg:col-span-3">
         <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-stone-400 dark:text-stone-500">
           Emergências
         </h3>
-        <dl className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
+        <dl className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-3">
           <Info label="Tipo de sangue" value={employee.bloodType ?? "—"} />
           <Info
             label="Contacto 1"
@@ -168,7 +162,7 @@ function ReadOnlySummary({ employee }: { employee: Employee }) {
             value={[employee.emergencyContact2Name, employee.emergencyContact2Phone].filter(Boolean).join(" · ") || "—"}
           />
         </dl>
-      </div>
+      </Card>
     </div>
   );
 }
