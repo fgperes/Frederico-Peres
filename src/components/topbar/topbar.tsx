@@ -90,18 +90,6 @@ export function TopBar({
       <div className="flex items-center gap-1">
         {canPublishNews && <NewsComposer roles={newsRoles} />}
 
-        {canPreviewRoles && (
-          <div className="hidden sm:block">
-            <ViewAsSwitcher
-              currentViewAs={currentViewAs}
-              currentViewAsLabel={currentViewAsLabel}
-              previewableRoles={previewableRoles}
-            />
-          </div>
-        )}
-
-        <ThemeToggle />
-
         {hasEmployee && mealStatus && (
           <ClockStatusButton
             status={mealStatus}
@@ -149,6 +137,18 @@ export function TopBar({
             <NotificationsPanel items={notifications} onNavigate={() => setOpen(null)} />
           </DropdownButton>
         </div>
+
+        {canPreviewRoles && (
+          <div className="hidden sm:block">
+            <ViewAsSwitcher
+              currentViewAs={currentViewAs}
+              currentViewAsLabel={currentViewAsLabel}
+              previewableRoles={previewableRoles}
+            />
+          </div>
+        )}
+
+        <ThemeToggle />
       </div>
     </header>
   );

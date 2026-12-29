@@ -2,11 +2,10 @@
 
 import { useState, useTransition, type DragEvent } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Plus, Stethoscope } from "lucide-react";
+import { Plus, Stethoscope } from "lucide-react";
 import { isoDate } from "@/lib/dates";
 import { shiftDurationHours } from "@/lib/schedule";
 import { EmptyState } from "@/components/ui";
-import { AvatarImage } from "@/lib/avatars";
 import { ShiftModal, type ShiftTemplateOption, type EditingShift } from "./shift-modal";
 import { moveShiftAction, copyShiftAction } from "./actions";
 import { useAlert } from "@/components/alert-dialog";
@@ -45,22 +44,30 @@ export type CoverageDay = { dateIso: string; scheduled: number; recommended: num
 
 export type GridWorkMedicine = { employeeId: string; date: Date; time: string };
 
-// Converte a cor hex do modelo de turno (ex.: "#2563eb") no estilo do chip
-// da grelha — tal como no design: bloco cheio (cor sólida, texto branco)
-// para turnos publicados, e o mesmo tom em claro com contorno tracejado
-// para rascunhos, para distinguir os dois estados à vista sem precisar do
-// pontinho de estado.
+// Abreviatura fixa do dia da semana (getDay(): 0 = domingo) — não usa
+// toLocaleDateString(..., { weekday: "short" }), cujo resultado depende dos
+// dados de Intl instalados (pode devolver o nome completo nalguns
+// ambientes), para garantir sempre "Seg", "Ter", ... como no design.
+const WEEKDAY_SHORT = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+
+// Cor do turno consoante o período do dia (manhã/tarde) — tal como no
+// design, que usa sempre as duas mesmas cores (violeta de manhã, azul à
+// tarde), independentemente do modelo de turno. Turnos com alerta ficam a
+// âmbar (com "*" no horário); rascunhos ficam no mesmo tom em claro, com
+// contorno tracejado, em vez de um bloco cheio.
 function chipTint(
-  hex: string | null | undefined,
+  startHour: number,
   editedAfterPublish: boolean,
-  published: boolean
+  published: boolean,
+  hasAlert: boolean
 ): { bg: string; text: string; border: string; dashed: boolean } {
+  if (hasAlert) {
+    return { bg: "#fef3c7", text: "#92400e", border: "#f59e0b", dashed: !published };
+  }
   if (editedAfterPublish) {
-    // Cor própria e fixa para turnos alterados depois de publicados —
-    // sobrepõe-se à cor do modelo para ser inconfundível.
     return { bg: "#e11d48", text: "#ffffff", border: "#e11d48", dashed: false };
   }
-  const base = hex && /^#[0-9a-fA-F]{6}$/.test(hex) ? hex : "#7c3aed"; // violeta por omissão
+  const base = startHour < 13 ? "#7c3aed" : "#2563eb"; // manhã: violeta · tarde: azul
   if (published) {
     return { bg: base, text: "#ffffff", border: base, dashed: false };
   }
@@ -75,16 +82,27 @@ function chipTint(
   };
 }
 
-// Cor do badge de ausência consoante o tipo — férias ficam sempre a azul
+// "08:00"-"16:00" -> "08–16" (tal como no design); só mostra os minutos
+// quando não são horas certas.
+function formatShiftRange(startTime: string, endTime: string): string {
+  const fmt = (t: string) => {
+    const [h, m] = t.split(":");
+    return m === "00" ? String(parseInt(h, 10)).padStart(2, "0") : t;
+  };
+  return `${fmt(startTime)}–${fmt(endTime)}`;
+}
+
+// Cor do bloco de ausência consoante o tipo — férias ficam sempre a ciano
 // (módulo dedicado); para as restantes, deriva-se uma cor do nome do tipo
 // para distinguir rapidamente baixas/formações de outras ausências, sem
-// precisar de um campo novo no schema.
-function absenceBadgeColor(label: string, isVacation: boolean, isHoliday?: boolean): "blue" | "red" | "amber" | "slate" {
-  if (isVacation) return "blue";
+// precisar de um campo novo no schema. Tons claros com texto escuro, tal
+// como no design (nunca vermelho cheio).
+function absenceBadgeColor(label: string, isVacation: boolean, isHoliday?: boolean): "cyan" | "rose" | "pink" | "amber" | "slate" {
+  if (isVacation) return "cyan";
   if (isHoliday) return "amber";
   const l = label.toLowerCase();
-  if (l.includes("baixa")) return "red";
-  if (l.includes("forma")) return "amber";
+  if (l.includes("baixa")) return "rose";
+  if (l.includes("forma")) return "pink";
   return "slate";
 }
 
@@ -227,14 +245,9 @@ export function ScheduleGrid({
                         : "border-stone-200 bg-stone-50 text-stone-500 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-400"
                     }`}
                   >
-                    {d.toLocaleDateString("pt-PT", { weekday: "short" }).replace(".", "")}
-                    <div
-                      className={`mt-0.5 text-[13px] font-semibold normal-case ${
-                        holidayLabel ? "text-amber-800 dark:text-amber-300" : "text-stone-700 dark:text-stone-300"
-                      }`}
-                    >
-                      {d.toLocaleDateString("pt-PT", { day: "2-digit", month: "2-digit" })}
-                    </div>
+                    <span className="normal-case">
+                      {WEEKDAY_SHORT[d.getDay()]} {d.getDate()}
+                    </span>
                     {holidayLabel && (
                       <div className="mt-0.5 truncate text-[9px] font-medium normal-case text-amber-700 dark:text-amber-400">
                         {holidayLabel}
@@ -256,20 +269,12 @@ export function ScheduleGrid({
                     <td
                       className={`sticky left-0 z-10 border-b border-r border-stone-200 px-4 py-2.5 dark:border-stone-800 ${rowBg}`}
                     >
-                      <div className="flex items-center gap-2.5">
-                        <AvatarImage
-                          avatarKey={e.user?.avatarKey}
-                          avatarImage={e.user?.avatarImage}
-                          name={employeeName}
-                          size={30}
-                        />
-                        <div className="min-w-0">
-                          <p className="truncate font-medium text-stone-900 dark:text-stone-100">{employeeName}</p>
-                          <p className="text-xs text-stone-500 dark:text-stone-400">
-                            {e.weeklyHours}h
-                            <span className="text-stone-400 dark:text-stone-600"> · {formatPlannedHours(planned)} planeadas</span>
-                          </p>
-                        </div>
+                      <div className="min-w-0">
+                        <p className="truncate font-medium text-stone-900 dark:text-stone-100">{employeeName}</p>
+                        <p className="text-xs text-stone-500 dark:text-stone-400">
+                          {e.weeklyHours}h
+                          <span className="text-stone-400 dark:text-stone-600"> · {formatPlannedHours(planned)} planeadas</span>
+                        </p>
                       </div>
                     </td>
                     {days.map((d, i) => {
@@ -299,14 +304,6 @@ export function ScheduleGrid({
                           }`}
                         >
                           <div className="relative">
-                            {hasAlert && (
-                              <span
-                                className="absolute -top-1 -left-1 z-10 text-amber-500"
-                                title="Há um alerta para este dia — ver resumo acima da grelha"
-                              >
-                                <AlertTriangle size={11} fill="currentColor" className="text-amber-500" />
-                              </span>
-                            )}
                             {workMedicineTime && (
                               <span
                                 className="absolute -top-1 -right-1 z-10 text-teal-600 dark:text-teal-400"
@@ -318,6 +315,7 @@ export function ScheduleGrid({
                             {shift ? (
                               <ShiftChip
                                 shift={shift}
+                                hasAlert={hasAlert}
                                 draggable={canEdit}
                                 onDragStart={(ev) => {
                                   ev.dataTransfer.setData(
@@ -373,14 +371,16 @@ export function ScheduleGrid({
                               <button
                                 type="button"
                                 onClick={() => setModalState({ mode: "create", employeeId: e.id, employeeName, dateIso })}
-                                className="group flex h-7 w-full items-center justify-center gap-1 rounded-md text-xs font-medium italic text-stone-400 hover:bg-violet-50 hover:text-violet-500 dark:text-stone-600 dark:hover:bg-violet-500/10 dark:hover:text-violet-400"
+                                className="group mx-auto flex h-7 max-w-[110px] w-full items-center justify-center gap-1 rounded-lg border border-stone-200 bg-white text-xs font-medium text-stone-400 hover:border-violet-300 hover:text-violet-500 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-500 dark:hover:border-violet-500/40 dark:hover:text-violet-400"
                                 title="Folga — clique para criar turno"
                               >
                                 <Plus size={12} className="opacity-0 transition-opacity group-hover:opacity-100" />
                                 <span>Folga</span>
                               </button>
                             ) : (
-                              <span className="text-xs font-medium italic text-stone-400 dark:text-stone-600">Folga</span>
+                              <div className="mx-auto flex h-7 max-w-[110px] items-center justify-center rounded-lg border border-stone-200 bg-white text-xs font-medium text-stone-400 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-500">
+                                Folga
+                              </div>
                             )}
                           </div>
                         </td>
@@ -432,22 +432,27 @@ export function ScheduleGrid({
 
 function ShiftChip({
   shift,
+  hasAlert,
   draggable,
   onDragStart,
   onClick,
 }: {
   shift: GridShift;
+  hasAlert: boolean;
   draggable: boolean;
   onDragStart: (e: DragEvent<HTMLDivElement>) => void;
   onClick?: () => void;
 }) {
   const published = shift.status === "PUBLISHED";
-  const tint = chipTint(shift.shiftTemplate?.color, shift.editedAfterPublish, published);
-  const statusLabel = shift.editedAfterPublish
-    ? "Publicado — alterado após publicação"
-    : published
-      ? "Publicado"
-      : "Rascunho — ainda por publicar";
+  const startHour = parseInt(shift.startTime.split(":")[0], 10);
+  const tint = chipTint(startHour, shift.editedAfterPublish, published, hasAlert);
+  const statusLabel = hasAlert
+    ? "Turno com alerta — ver resumo acima da grelha"
+    : shift.editedAfterPublish
+      ? "Publicado — alterado após publicação"
+      : published
+        ? "Publicado"
+        : "Rascunho — ainda por publicar";
   return (
     <div
       role={onClick ? "button" : undefined}
@@ -456,42 +461,37 @@ function ShiftChip({
       onDragStart={onDragStart}
       onClick={onClick}
       onKeyDown={onClick ? (e) => (e.key === "Enter" || e.key === " ") && onClick() : undefined}
-      className={`relative mx-auto flex max-w-[110px] flex-col rounded-lg px-2 py-1.5 text-left ${
+      className={`relative mx-auto flex h-7 max-w-[110px] w-full items-center justify-center rounded-lg px-2 text-center ${
         onClick ? "cursor-pointer" : ""
       } ${draggable ? "cursor-grab active:cursor-grabbing" : ""}`}
       style={{ backgroundColor: tint.bg, border: `1.5px ${tint.dashed ? "dashed" : "solid"} ${tint.border}` }}
       title={statusLabel}
     >
-      <span className="text-[12px] leading-tight font-semibold" style={{ color: tint.text }}>
-        {shift.startTime}-{shift.endTime}
+      <span className="text-[12px] font-semibold" style={{ color: tint.text }}>
+        {formatShiftRange(shift.startTime, shift.endTime)}
+        {hasAlert ? "*" : ""}
       </span>
-      {shift.shiftTemplate?.name && (
-        <span
-          className="truncate text-[10px] leading-tight"
-          style={{ color: tint.dashed ? tint.text : "rgba(255,255,255,0.85)" }}
-        >
-          {shift.shiftTemplate.name}
-        </span>
-      )}
     </div>
   );
 }
 
 // Bloco cheio para ausências/férias/baixa/formação — mesma linguagem visual
 // dos turnos (bloco de cor sólida), em vez do badge arredondado pequeno
-// usado na legenda.
-const ABSENCE_BLOCK_COLORS: Record<"blue" | "red" | "amber" | "slate", string> = {
-  blue: "#3b82f6",
-  red: "#f43f5e",
-  amber: "#f59e0b",
-  slate: "#78716c",
+// usado na legenda. Tons claros com texto escuro, tal como no design.
+const ABSENCE_BLOCK_COLORS: Record<"cyan" | "rose" | "pink" | "amber" | "slate", { bg: string; text: string }> = {
+  cyan: { bg: "#cffafe", text: "#155e75" },
+  rose: { bg: "#ffe4e6", text: "#9f1239" },
+  pink: { bg: "#fce7f3", text: "#9d174d" },
+  amber: { bg: "#fef3c7", text: "#92400e" },
+  slate: { bg: "#e7e5e4", text: "#44403c" },
 };
 
-function AbsenceBlock({ label, colorKey }: { label: string; colorKey: "blue" | "red" | "amber" | "slate" }) {
+function AbsenceBlock({ label, colorKey }: { label: string; colorKey: "cyan" | "rose" | "pink" | "amber" | "slate" }) {
+  const c = ABSENCE_BLOCK_COLORS[colorKey];
   return (
     <div
-      className="mx-auto flex h-7 max-w-[110px] items-center justify-center rounded-lg px-2 text-[11px] font-medium text-white"
-      style={{ backgroundColor: ABSENCE_BLOCK_COLORS[colorKey] }}
+      className="mx-auto flex h-7 max-w-[110px] items-center justify-center rounded-lg px-2 text-[11px] font-medium"
+      style={{ backgroundColor: c.bg, color: c.text }}
       title={label}
     >
       <span className="truncate">{label}</span>

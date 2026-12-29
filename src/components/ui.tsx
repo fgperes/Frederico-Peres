@@ -168,14 +168,16 @@ export function Button({
   className = "",
   ...props
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: "primary" | "secondary" | "danger";
+  variant?: "primary" | "secondary" | "danger" | "danger-outline";
 }) {
   const styles =
     variant === "primary"
       ? "bg-violet-600 text-white hover:bg-violet-700 shadow-sm shadow-violet-600/20"
       : variant === "danger"
         ? "bg-rose-600 text-white hover:bg-rose-700 shadow-sm shadow-rose-600/20"
-        : "border border-stone-300 text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800";
+        : variant === "danger-outline"
+          ? "border border-rose-300 text-rose-600 hover:bg-rose-50 dark:border-rose-500/30 dark:text-rose-400 dark:hover:bg-rose-500/10"
+          : "border border-stone-300 text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800";
   return (
     <button
       type={type}

@@ -29,14 +29,16 @@ export function FullscreenSection({ children }: { children: ReactNode }) {
 
   return (
     <div ref={ref} className={isFullscreen ? "overflow-y-auto bg-white p-4 dark:bg-stone-950" : ""}>
-      <div className="mb-2 flex justify-end">
+      <div className="mb-1 flex justify-end">
+        {/* Não está no design — ícone discreto, sem rótulo, em vez de botão
+            com texto. */}
         <button
           type="button"
           onClick={toggle}
-          className="flex items-center gap-1.5 rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-medium text-stone-600 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800"
+          title={isFullscreen ? "Sair de ecrã inteiro" : "Ecrã inteiro"}
+          className="flex h-7 w-7 items-center justify-center rounded-md text-stone-400 hover:bg-stone-100 hover:text-stone-600 dark:text-stone-500 dark:hover:bg-stone-800 dark:hover:text-stone-300"
         >
           {isFullscreen ? <Minimize size={13} /> : <Maximize size={13} />}
-          {isFullscreen ? "Sair de ecrã inteiro" : "Ecrã inteiro"}
         </button>
       </div>
       {children}

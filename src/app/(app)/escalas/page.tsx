@@ -155,10 +155,23 @@ export default async function EscalasPage({
     <div>
       <PageHeader title="Escalas" description={description} />
 
-      {/* Uma só barra: período + filtro + pesquisa + exportação + legenda —
-          tal como no design, em vez de espalhado por vários cartões. O que
-          o design não mostra (Semana/Mês/Execução) fica discreto à direita. */}
-      <div className="mb-3 flex flex-wrap items-center gap-2">
+      {/* Tal como no design: primeiro "Gerar para" + ações (sem cartão),
+          depois De/Até + filtro + pesquisa + exportação + legenda, dentro de
+          um cartão. Período anterior/seguinte, o estado do período e "Enviar
+          aos colaboradores" (que o design não mostra) ficam discretos nesta
+          mesma barra, em vez de uma linha só sua. */}
+      {canEdit && (
+        <GenerateToolbar
+          departments={departments.map((d) => ({ id: d.id, name: d.name }))}
+          teams={teams.map((t) => ({ id: t.id, name: t.name, departmentId: t.departmentId }))}
+          employees={employees.map((e) => ({ id: e.id, name: `${e.firstName} ${e.lastName}`, departmentId: e.departmentId, teamId: e.teamId }))}
+          defaultFrom={periodFromIso}
+          defaultTo={periodToIso}
+        />
+      )}
+
+      <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2 dark:border-stone-800 dark:bg-stone-900">
+        <div className="flex flex-wrap items-center gap-2">{viewData.periodControls}</div>
         <PeriodDateJump
           view={view}
           fromIso={periodFromIso}
@@ -189,19 +202,10 @@ export default async function EscalasPage({
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {viewData.topBarExtra}
           <StatusLegend />
+          {viewData.sendButton}
           <EscalasNavPills active={view} filterQuery={filterQuery} />
         </div>
       </div>
-
-      {canEdit && (
-        <GenerateToolbar
-          departments={departments.map((d) => ({ id: d.id, name: d.name }))}
-          teams={teams.map((t) => ({ id: t.id, name: t.name, departmentId: t.departmentId }))}
-          employees={employees.map((e) => ({ id: e.id, name: `${e.firstName} ${e.lastName}`, departmentId: e.departmentId, teamId: e.teamId }))}
-          defaultFrom={periodFromIso}
-          defaultTo={periodToIso}
-        />
-      )}
 
       {viewData.body}
     </div>
@@ -260,25 +264,38 @@ function PeriodStatusBadge({ shifts }: { shifts: { status: string }[] }) {
   return null;
 }
 
+function LegendSwatch({ bg, text, border, dashed, label }: { bg: string; text: string; border?: string; dashed?: boolean; label: string }) {
+  return (
+    <span className="flex items-center gap-1.5">
+      <span
+        className="h-4 w-7 rounded"
+        style={{ backgroundColor: bg, border: `1.5px ${dashed ? "dashed" : "solid"} ${border ?? bg}` }}
+      />
+      <span style={{ color: text === "#ffffff" ? undefined : text }}>{label}</span>
+    </span>
+  );
+}
+
 function StatusLegend() {
   return (
     <CollapsibleLegend>
-      <p className="flex flex-wrap items-center gap-3 text-xs text-stone-500 dark:text-stone-400">
-        <span className="flex items-center gap-1">
-          <Badge color="amber">rascunho</Badge> por publicar
+      <div className="flex flex-wrap items-center gap-3 text-xs text-stone-600 dark:text-stone-300">
+        <LegendSwatch bg="#7c3aed" text="#ffffff" label="manhã, publicado" />
+        <LegendSwatch bg="rgba(124,58,237,0.14)" text="#7c3aed" border="rgba(124,58,237,0.5)" dashed label="manhã, rascunho" />
+        <LegendSwatch bg="#2563eb" text="#ffffff" label="tarde, publicado" />
+        <LegendSwatch bg="rgba(37,99,235,0.14)" text="#2563eb" border="rgba(37,99,235,0.5)" dashed label="tarde, rascunho" />
+        <LegendSwatch bg="#fef3c7" text="#92400e" border="#f59e0b" label="turno com alerta (*)" />
+        <LegendSwatch bg="#e11d48" text="#ffffff" label="alterado após publicação" />
+        <LegendSwatch bg="#cffafe" text="#155e75" label="férias" />
+        <LegendSwatch bg="#ffe4e6" text="#9f1239" label="baixa" />
+        <LegendSwatch bg="#fce7f3" text="#9d174d" label="formação" />
+        <LegendSwatch bg="#e7e5e4" text="#44403c" label="outra ausência" />
+        <LegendSwatch bg="#fef3c7" text="#92400e" label="feriado" />
+        <span className="flex items-center gap-1.5 text-stone-400 dark:text-stone-500">
+          <span className="h-4 w-7 rounded border border-stone-300 bg-white dark:border-stone-700 dark:bg-stone-900" />
+          Folga
         </span>
-        <span className="flex items-center gap-1">
-          <Badge color="green">publicado</Badge>
-        </span>
-        <span className="flex items-center gap-1">
-          <Badge color="red">alterado após publicação</Badge>
-        </span>
-        <span className="flex items-center gap-1">
-          <Badge color="blue">férias</Badge> / <Badge color="red">baixa</Badge> / <Badge color="amber">formação</Badge> /{" "}
-          <Badge color="slate">outra ausência</Badge> / <Badge color="amber">feriado</Badge>
-        </span>
-        <span className="flex items-center gap-1 italic text-stone-400 dark:text-stone-600">Folga — sem turno nem ausência</span>
-      </p>
+      </div>
     </CollapsibleLegend>
   );
 }
@@ -546,24 +563,22 @@ async function loadWeekView({
     </>
   );
 
+  const periodControls = (
+    <>
+      <PeriodNav
+        prevHref={`/escalas?view=week&week=${prevWeek}&${filterQuery}`}
+        nextHref={`/escalas?view=week&week=${nextWeek}&${filterQuery}`}
+        todayHref={`/escalas?view=week&${filterQuery}`}
+        label={`Semana de ${weekLabel}`}
+      />
+      <PeriodStatusBadge shifts={shifts} />
+    </>
+  );
+
+  const sendButton = canEdit ? <SendScheduleButton employeeIds={employeeIds} weekLabel={weekLabel} /> : null;
+
   const body = (
     <>
-      {/* Navegação de período e envio aos colaboradores: não aparecem no
-          mockup (que mostra só De/Até), por isso ficam discretos aqui, mesmo
-          acima da grelha, em vez de na barra principal. */}
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-3">
-          <PeriodNav
-            prevHref={`/escalas?view=week&week=${prevWeek}&${filterQuery}`}
-            nextHref={`/escalas?view=week&week=${nextWeek}&${filterQuery}`}
-            todayHref={`/escalas?view=week&${filterQuery}`}
-            label={`Semana de ${weekLabel}`}
-          />
-          <PeriodStatusBadge shifts={shifts} />
-        </div>
-        {canEdit && <SendScheduleButton employeeIds={employeeIds} weekLabel={weekLabel} />}
-      </div>
-
       <ScheduleAlertsBanner alerts={alerts} />
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
         <div className="min-w-0 flex-1">
@@ -590,6 +605,8 @@ async function loadWeekView({
 
   return {
     topBarExtra,
+    periodControls,
+    sendButton,
     body,
     shiftCounts: {
       draft: shifts.filter((s) => s.status === "DRAFT").length,
@@ -676,22 +693,23 @@ async function loadMonthView({
     </>
   );
 
+  const periodControls = (
+    <>
+      <PeriodNav
+        prevHref={`/escalas?view=month&month=${prevMonth}&${filterQuery}`}
+        nextHref={`/escalas?view=month&month=${nextMonth}&${filterQuery}`}
+        todayHref={`/escalas?view=month&${filterQuery}`}
+        label={monthLabel}
+      />
+      <MonthYearPicker year={monthStart.getFullYear()} month={monthStart.getMonth()} filterQuery={filterQuery} />
+      <PeriodStatusBadge shifts={shifts} />
+    </>
+  );
+
+  const sendButton = canEdit ? <SendScheduleButton employeeIds={employeeIds} weekLabel={monthLabel} /> : null;
+
   const body = (
     <>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-3">
-          <PeriodNav
-            prevHref={`/escalas?view=month&month=${prevMonth}&${filterQuery}`}
-            nextHref={`/escalas?view=month&month=${nextMonth}&${filterQuery}`}
-            todayHref={`/escalas?view=month&${filterQuery}`}
-            label={monthLabel}
-          />
-          <MonthYearPicker year={monthStart.getFullYear()} month={monthStart.getMonth()} filterQuery={filterQuery} />
-          <PeriodStatusBadge shifts={shifts} />
-        </div>
-        {canEdit && <SendScheduleButton employeeIds={employeeIds} weekLabel={monthLabel} />}
-      </div>
-
       <ScheduleAlertsBanner alerts={alerts} />
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
         <div className="min-w-0 flex-1">
@@ -718,6 +736,8 @@ async function loadMonthView({
 
   return {
     topBarExtra,
+    periodControls,
+    sendButton,
     body,
     shiftCounts: {
       draft: shifts.filter((s) => s.status === "DRAFT").length,
