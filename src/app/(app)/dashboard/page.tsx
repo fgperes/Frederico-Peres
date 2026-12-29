@@ -10,6 +10,7 @@ import { getVisibleNews } from "@/lib/news";
 import { getTodaysAnniversaries, getMyAlreadyCommentedKeys, getUpcomingAbsences } from "@/lib/anniversaries";
 import { getModuleSubscription } from "@/lib/subscriptions";
 import { loadColaboradorDashboardData } from "./colaborador-data";
+import { ClockWidget } from "@/components/clock-widget";
 import { ApproveAllButton } from "./approve-all-button";
 import { approveAllVacationPeriods } from "../ferias/actions";
 import { approveAllPendingAbsences } from "../ausencias/actions";
@@ -73,8 +74,8 @@ export default async function DashboardPage() {
         description={`Perfis: ${user.roles.map((r) => ROLE_LABELS[r]).join(", ")}`}
       />
 
-      {managementData && !isAuditorOnly && <PendingActionsPanel data={managementData} />}
-      {managementData && isAuditorOnly && <AuditorNotice />}
+      {isAuditorOnly && <AuditorBanner />}
+      {managementData && <PendingActionsPanel data={managementData} readOnly={isAuditorOnly} />}
 
       {managementData ? (
         <ManagementStatCards data={managementData} />
@@ -375,6 +376,23 @@ async function loadManagementDashboardData(user: Awaited<ReturnType<typeof requi
     monthlyEntries.map((e) => ({ employeeId: e.employeeId, kind: e.kind }))
   );
 
+  // Estado de hoje por colaborador do âmbito — reutiliza absentToday (já
+  // limitado ao âmbito do utilizador) para marcar quem está ausente e com
+  // quê, sem repetir a consulta.
+  const absenceByEmployeeId = new Map(absentToday.map((a) => [a.employeeId, a.absenceType]));
+  const teamRoster = teamEmployees
+    .map((e) => {
+      const absenceType = absenceByEmployeeId.get(e.id);
+      return {
+        id: e.id,
+        name: `${e.firstName} ${e.lastName}`,
+        statusLabel: absenceType?.name ?? "Ativo",
+        isAbsent: !!absenceType,
+        isVacation: absenceType?.isVacation ?? false,
+      };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name));
+
   return {
     employeeCount,
     canAusencias,
@@ -397,6 +415,7 @@ async function loadManagementDashboardData(user: Awaited<ReturnType<typeof requi
     alreadyCommentedMonthlyKeys,
     monthName: MONTH_NAMES[currentMonth],
     todayDay: today.getUTCDate(),
+    teamRoster,
   };
 }
 
@@ -409,7 +428,13 @@ const PENDING_BADGE_COLORS = {
   rose: "bg-rose-100 text-rose-800 dark:bg-rose-500/15 dark:text-rose-300",
 } as const;
 
-function PendingActionsPanel({ data }: { data: Awaited<ReturnType<typeof loadManagementDashboardData>> }) {
+function PendingActionsPanel({
+  data,
+  readOnly,
+}: {
+  data: Awaited<ReturnType<typeof loadManagementDashboardData>>;
+  readOnly: boolean;
+}) {
   const items: {
     key: string;
     label: string;
@@ -459,7 +484,8 @@ function PendingActionsPanel({ data }: { data: Awaited<ReturnType<typeof loadMan
     <Card className="mb-8 border-violet-200 bg-violet-50/40 dark:border-violet-500/20 dark:bg-violet-500/5">
       <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-stone-900 dark:text-stone-100">
         <AlertTriangle size={16} className="text-violet-600 dark:text-violet-400" />
-        Ações pendentes <span className="font-medium text-stone-500 dark:text-stone-400">· {total} no total</span>
+        {readOnly ? "Itens pendentes (consulta)" : "Ações pendentes"}{" "}
+        <span className="font-medium text-stone-500 dark:text-stone-400">· {total} no total</span>
       </h2>
       <ul className="divide-y divide-stone-100 dark:divide-stone-800">
         {items.map((item) => (
@@ -474,10 +500,18 @@ function PendingActionsPanel({ data }: { data: Awaited<ReturnType<typeof loadMan
               <div className="text-xs text-stone-500 dark:text-stone-400">{item.hint}</div>
             </div>
             <div className="flex shrink-0 items-center gap-2">
-              {item.bulkAction && <ApproveAllButton action={item.bulkAction} itemLabel={item.label.toLowerCase()} />}
-              <LinkButton href={item.href} variant="secondary">
-                Rever
-              </LinkButton>
+              {readOnly ? (
+                <span className="text-xs italic text-stone-400 dark:text-stone-500">
+                  sem ações disponíveis
+                </span>
+              ) : (
+                <>
+                  {item.bulkAction && <ApproveAllButton action={item.bulkAction} itemLabel={item.label.toLowerCase()} />}
+                  <LinkButton href={item.href} variant="secondary">
+                    Rever
+                  </LinkButton>
+                </>
+              )}
             </div>
           </li>
         ))}
@@ -486,18 +520,12 @@ function PendingActionsPanel({ data }: { data: Awaited<ReturnType<typeof loadMan
   );
 }
 
-function AuditorNotice() {
+function AuditorBanner() {
   return (
-    <Card className="mb-8 border-stone-200 bg-stone-50/60 dark:border-stone-800 dark:bg-stone-900/40">
-      <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-stone-900 dark:text-stone-100">
-        <ClipboardCheck size={16} className="text-stone-500 dark:text-stone-400" />
-        Perfil de auditoria — sem ações disponíveis
-      </h2>
-      <p className="text-sm text-stone-500 dark:text-stone-400">
-        O seu perfil tem acesso de consulta (só leitura) a todos os módulos. Os indicadores e
-        secções abaixo mostram o estado atual, sem botões de aprovação ou edição.
-      </p>
-    </Card>
+    <div className="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+      Acesso só de leitura — pode consultar todos os módulos, mas não pode editar, aprovar,
+      publicar nem eliminar.
+    </div>
   );
 }
 
@@ -569,6 +597,31 @@ function ManagementDashboardBody({
 }) {
   return (
     <>
+      {data.teamRoster.length > 0 && (
+        <Card className="mb-8">
+          <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-stone-900 dark:text-stone-100">
+            <Users size={16} className="text-stone-500 dark:text-stone-400" />
+            A minha equipa
+          </h2>
+          <ul className="divide-y divide-stone-100 dark:divide-stone-800">
+            {data.teamRoster.map((member) => (
+              <li key={member.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                <Link
+                  href={`/colaboradores/${member.id}`}
+                  className="font-medium text-violet-700 hover:underline dark:text-violet-400"
+                >
+                  {member.name}
+                  {member.id === currentEmployeeId ? " (eu)" : ""}
+                </Link>
+                <Badge color={!member.isAbsent ? "green" : member.isVacation ? "blue" : "slate"}>
+                  {member.statusLabel}
+                </Badge>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
       <div className="mb-8 grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         <Card>
           <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-stone-900 dark:text-stone-100">
@@ -705,6 +758,13 @@ function ColaboradorStatCards({ data }: { data: NonNullable<Awaited<ReturnType<t
 function ColaboradorDashboardBody({ data }: { data: NonNullable<Awaited<ReturnType<typeof loadColaboradorDashboardData>>> }) {
   return (
     <>
+      {data.mealStatus && (
+        <Card className="mb-8">
+          <h2 className="mb-3 text-sm font-semibold text-stone-900 dark:text-stone-100">Picagem de hoje</h2>
+          <ClockWidget status={data.mealStatus} />
+        </Card>
+      )}
+
       <div className="mb-8">
         <AbsencesCard upcoming={data.upcomingAbsences} />
       </div>
