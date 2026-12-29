@@ -61,7 +61,9 @@ export default async function FeriasPage({
     if (params.employeeId && employees.some((e) => e.id === params.employeeId)) {
       targetEmployeeId = params.employeeId;
     } else {
-      targetEmployeeId = null;
+      // "O Meu Calendário" começa na própria ficha, tal como em Ausências —
+      // só fica vazio quem gere não tem ficha de colaborador associada.
+      targetEmployeeId = user.employeeId ?? null;
     }
     isSelf = targetEmployeeId === user.employeeId;
   } else {
