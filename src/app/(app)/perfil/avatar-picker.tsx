@@ -11,10 +11,14 @@ const CATEGORIES: AvatarCategory[] = ["anime", "cartoon", "cinema"];
 
 export function AvatarPicker({
   name,
+  email,
+  roleLabel,
   currentAvatarKey,
   currentAvatarImage,
 }: {
   name: string;
+  email: string;
+  roleLabel: string;
   currentAvatarKey: string | null;
   currentAvatarImage: string | null;
 }) {
@@ -23,6 +27,7 @@ export function AvatarPicker({
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [pending, startTransition] = useTransition();
+  const [showPicker, setShowPicker] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { confirm, dialog } = useConfirm();
 
@@ -81,57 +86,57 @@ export function AvatarPicker({
   }
 
   return (
-    <div className="space-y-6">
+    <div>
       {dialog}
-      <div>
-        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-stone-500 dark:text-stone-400">
-          Foto do computador
-        </p>
+      <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
+
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-center gap-4">
-          <AvatarImage avatarImage={image} avatarKey={image ? null : selectedKey} name={name} size={64} />
-          <div className="flex flex-col gap-2">
-            <div className="flex gap-2">
-              <button
-                type="button"
-                disabled={uploading || pending}
-                onClick={() => fileInputRef.current?.click()}
-                className="flex items-center gap-1.5 rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50 disabled:opacity-60 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800"
-              >
-                <Upload size={13} />
-                {uploading ? "A processar..." : "Carregar do PC"}
-              </button>
-              {image && (
-                <button
-                  type="button"
-                  disabled={pending}
-                  onClick={handleRemoveImage}
-                  className="flex items-center gap-1.5 rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50 disabled:opacity-60 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800"
-                >
-                  <X size={13} />
-                  Remover
-                </button>
-              )}
-            </div>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              onChange={handleFileChange}
-              className="hidden"
-            />
-            <p className="text-xs text-stone-500 dark:text-stone-400">
-              JPG ou PNG. A imagem é redimensionada automaticamente.
-            </p>
-            {uploadError && <p className="text-xs text-rose-600 dark:text-rose-400">{uploadError}</p>}
+          <AvatarImage avatarImage={image} avatarKey={image ? null : selectedKey} name={name} size={56} />
+          <div>
+            <p className="text-sm font-semibold text-stone-900 dark:text-stone-100">{name}</p>
+            <p className="text-sm text-stone-500 dark:text-stone-400">{email}</p>
+            <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">{roleLabel}</p>
           </div>
+        </div>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            disabled={uploading || pending}
+            onClick={() => fileInputRef.current?.click()}
+            className="flex items-center gap-1.5 rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50 disabled:opacity-60 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800"
+          >
+            <Upload size={13} />
+            {uploading ? "A processar..." : "Substituir foto"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowPicker((v) => !v)}
+            className="flex items-center gap-1.5 rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800"
+          >
+            {showPicker ? "Fechar" : "Escolher avatar"}
+          </button>
         </div>
       </div>
 
-      <div>
-        <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-stone-500 dark:text-stone-400">
-          ...ou escolha um avatar
-        </p>
-        <div className="space-y-5">
+      {uploadError && <p className="mt-2 text-xs text-rose-600 dark:text-rose-400">{uploadError}</p>}
+
+      {showPicker && (
+        <div className="mt-6 space-y-5 border-t border-stone-100 pt-5 dark:border-stone-800">
+          <p className="text-xs font-semibold uppercase tracking-wide text-stone-500 dark:text-stone-400">
+            Avatar
+          </p>
+          {image && (
+            <button
+              type="button"
+              disabled={pending}
+              onClick={handleRemoveImage}
+              className="flex items-center gap-1.5 text-xs font-medium text-stone-600 hover:underline disabled:opacity-60 dark:text-stone-400"
+            >
+              <X size={13} />
+              Remover foto carregada
+            </button>
+          )}
           {CATEGORIES.map((category) => (
             <div key={category}>
               <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-stone-500 dark:text-stone-400">
@@ -166,7 +171,7 @@ export function AvatarPicker({
             </div>
           ))}
         </div>
-      </div>
+      )}
     </div>
   );
 }

@@ -28,16 +28,18 @@ export function ToggleNewsButton({
 
   return (
     <div>
-      <label className="flex items-center gap-1.5 text-xs text-stone-700 dark:text-stone-300">
-        <input
-          type="checkbox"
-          checked={canPublishNews}
-          disabled={pending}
-          onChange={handleChange}
-          className="h-4 w-4 rounded border-stone-300 disabled:opacity-60 dark:border-stone-700"
-        />
-        Pode publicar notícias
-      </label>
+      <button
+        type="button"
+        disabled={pending}
+        onClick={handleChange}
+        className={
+          canPublishNews
+            ? "text-sm font-medium text-violet-700 hover:underline disabled:opacity-60 dark:text-violet-400"
+            : "text-sm text-stone-400 hover:underline disabled:opacity-60 dark:text-stone-500"
+        }
+      >
+        {canPublishNews ? "Pode publicar" : "—"}
+      </button>
       {status === "error" && (
         <p className="mt-1 flex items-center gap-1 text-[11px] text-rose-700 dark:text-rose-400">
           <AlertCircle size={11} className="shrink-0" />

@@ -71,10 +71,7 @@ export default async function AcessosPage({
 
       <div className="space-y-6">
         <Card className="p-0">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 px-6 py-4 dark:border-stone-800">
-            <h3 className="text-sm font-semibold text-stone-900 dark:text-stone-100">
-              Utilizadores
-            </h3>
+          <div className="flex flex-wrap items-center justify-end gap-3 border-b border-stone-200 px-6 py-3 dark:border-stone-800">
             <form method="get" className="flex items-center gap-2">
               <input
                 type="text"
@@ -102,20 +99,20 @@ export default async function AcessosPage({
               <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
                 {users.map((u) => (
                   <tr key={u.id}>
-                    <td className="px-6 py-3 align-top">
+                    <td className="px-6 py-2.5 align-top">
                       <div className="font-medium text-stone-900 dark:text-stone-100">{u.name}</div>
                       <div className="text-xs text-stone-500 dark:text-stone-400">{u.email}</div>
                       {u.employee && (
                         <Link
                           href={`/colaboradores/${u.employee.id}`}
-                          className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-violet-700 hover:underline dark:text-violet-400"
+                          className="mt-0.5 inline-flex items-center gap-1 text-xs font-medium text-violet-700 hover:underline dark:text-violet-400"
                         >
                           Gerir em Colaboradores
                           <ArrowUpRight size={11} />
                         </Link>
                       )}
                     </td>
-                    <td className="px-6 py-3 align-top">
+                    <td className="px-6 py-2.5 align-top">
                       {admin && !u.employee ? (
                         <UserRolesForm
                           userId={u.id}
@@ -142,18 +139,16 @@ export default async function AcessosPage({
                         </div>
                       )}
                     </td>
-                    <td className="px-6 py-3 align-top">
-                      <Badge color={u.active ? "green" : "red"}>
-                        {u.active ? "Ativo" : "Desativado"}
-                      </Badge>
+                    <td className="px-6 py-2.5 align-top text-sm text-stone-700 dark:text-stone-300">
+                      {u.active ? "Ativo" : "Inativo"}
                     </td>
                     {admin && (
-                      <td className="px-6 py-3 align-top">
+                      <td className="px-6 py-2.5 align-top">
                         <ToggleNewsButton userId={u.id} canPublishNews={u.canPublishNews} />
                       </td>
                     )}
                     {admin && (
-                      <td className="px-6 py-3 align-top">
+                      <td className="px-6 py-2.5 align-top">
                         <ToggleActiveButton userId={u.id} active={u.active} />
                       </td>
                     )}
